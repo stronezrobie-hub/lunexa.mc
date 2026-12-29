@@ -6,7 +6,7 @@ type JavaStatus = { available: boolean; executable: string; version: string | nu
 type LaunchResult = { installed_version: string; process_id: number; game_directory: string };
 type ReleaseInfo = { tag_name: string; html_url: string; name: string; published_at: string; assets: { name: string; browser_download_url: string }[] };
 
-const APP_VERSION = "0.1.0";
+const APP_VERSION = "0.2.0";
 const VERSIONS = [
   { id: "1.21.4", label: "Najnowsza obsługiwana", type: "Vanilla", badge: "POPULARNA" },
   { id: "1.20.1", label: "Stabilna", type: "Vanilla", badge: "" },
@@ -38,15 +38,21 @@ export default function App() {
   const checkUpdates = async () => {
     setUpdateState("checking");
     try {
-      const response = await fetch("https://api.github.com/repos/stronezrobie-hub/lunexa.mc/releases/latest", {
+      const response = await fetch("https://api.github.com/repos/stronezrobie-hub/lunexa.mc/releases?per_page=10", {
         headers: { Accept: "application/vnd.github+json" },
         cache: "no-store",
       });
       if (!response.ok) throw new Error("Nie udało się sprawdzić GitHub Releases.");
-      const data = await response.json() as ReleaseInfo;
+      const releases = await response.json() as ReleaseInfo[];
+      const data = releases.find(item => item.assets?.some(asset => asset.name.endsWith(".exe"))) || releases[0];
+      if (!data) throw new Error("Brak opublikowanych wydań.");
       setRelease(data);
       const remote = data.tag_name.replace(/^v/, "").split("-")[0];
-      setUpdateState(remote !== APP_VERSION ? "available" : "current");
+      const parts = (value: string) => value.split(".").map(part => Number.parseInt(part, 10) || 0);
+      const latest = parts(remote);
+      const current = parts(APP_VERSION);
+      const newer = latest.some((part, index) => part > (current[index] || 0) && latest.slice(0, index).every((n, i) => n === (current[i] || 0)));
+      setUpdateState(newer ? "available" : "current");
     } catch { setUpdateState("error"); }
   };
 
