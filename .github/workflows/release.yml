@@ -17,9 +17,9 @@ jobs:
       matrix:
         include:
           - platform: windows-latest
-            bundles: nsis,msi
+            bundles: nsis
           - platform: ubuntu-22.04
-            bundles: appimage,deb
+            bundles: deb
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
