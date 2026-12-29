@@ -161,9 +161,54 @@ async fn install_and_launch(
     }).await.map_err(|e| format!("Zadanie launchera zostało przerwane: {e}"))?
 }
 
+
+#[tauri::command]
+async fn download_and_start_update(
+    app: tauri::AppHandle,
+    installer_url: String,
+) -> std::result::Result<(), String> {
+    let parsed = reqwest::Url::parse(&installer_url)
+        .map_err(|_| "Nieprawidłowy adres instalatora.".to_string())?;
+    if parsed.scheme() != "https"
+        || parsed.host_str() != Some("github.com")
+        || !parsed.path().starts_with("/stronezrobie-hub/lunexa.mc/releases/download/")
+        || !parsed.path().to_ascii_lowercase().ends_with(".exe")
+    {
+        return Err("Dozwolony jest wyłącznie instalator EXE z oficjalnych wydań Lunexa.".into());
+    }
+
+    let response = reqwest::get(parsed).await
+        .map_err(|e| format!("Nie udało się pobrać instalatora: {e}"))?;
+    if !response.status().is_success() {
+        return Err(format!("Serwer instalatora zwrócił status {}.", response.status()));
+    }
+    let bytes = response.bytes().await
+        .map_err(|e| format!("Nie udało się odczytać instalatora: {e}"))?;
+    if bytes.len() < 2 || bytes.len() > 200 * 1024 * 1024 || &bytes[..2] != b"MZ" {
+        return Err("Pobrany plik nie jest prawidłowym instalatorem Windows Lunexa.".into());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let installer_path = std::env::temp_dir().join("Lunexa-update.exe");
+        std::fs::write(&installer_path, &bytes)
+            .map_err(|e| format!("Nie można zapisać instalatora: {e}"))?;
+        Command::new(&installer_path).spawn()
+            .map_err(|e| format!("Nie można uruchomić instalatora: {e}"))?;
+        app.exit(0);
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = app;
+        let _ = bytes;
+        Err("Automatyczne uruchomienie instalatora EXE jest dostępne w wersji Windows.".into())
+    }
+}
+
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![check_java, list_minecraft_versions, install_and_launch])
+        .invoke_handler(tauri::generate_handler![check_java, list_minecraft_versions, install_and_launch, download_and_start_update])
         .run(tauri::generate_context!())
         .expect("error while running Lunexa");
 }
