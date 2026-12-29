@@ -31,6 +31,8 @@ export default function App() {
   const [lastLaunch, setLastLaunch] = useState<LaunchResult | null>(null);
   const [release, setRelease] = useState<ReleaseInfo | null>(null);
   const [updateState, setUpdateState] = useState<"checking" | "current" | "available" | "error">("checking");
+  const [updateBusy, setUpdateBusy] = useState(false);
+  const [updateError, setUpdateError] = useState("");
 
   const selectedVersion = useMemo(() => versions.find(item => item.id === version) || versions[0], [version, versions]);
   const filteredVersions = useMemo(() => {
@@ -92,6 +94,19 @@ export default function App() {
       setError(String(e));
       setMessage("Nie udało się uruchomić gry.");
     } finally { setBusy(false); }
+  };
+
+  const installUpdate = async () => {
+    const installer = release?.assets?.find(asset => asset.name.toLowerCase().endsWith(".exe"));
+    if (!installer) { setUpdateError("Brak instalatora Windows w najnowszym wydaniu."); return; }
+    setUpdateBusy(true);
+    setUpdateError("");
+    try {
+      await invoke("download_and_start_update", { installerUrl: installer.browser_download_url });
+    } catch (e) {
+      setUpdateError(String(e));
+      setUpdateBusy(false);
+    }
   };
 
   const navigate = (next: Section) => setSection(next);
@@ -160,7 +175,7 @@ export default function App() {
 
         {section === "settings" && <div className="page-content inner-page"><div className="page-intro"><span className="section-eyebrow">KONFIGURACJA</span><h1>Ustawienia<br /><em>launchera.</em></h1><p>Dostosuj środowisko uruchomieniowe Minecrafta.</p></div><section className="settings-card"><div className="settings-title"><div><span className="section-eyebrow">ŚRODOWISKO JAVA</span><h2>Runtime gry</h2></div><span className={java?.available ? "settings-status good" : "settings-status"}>{java?.available ? "WYKRYTO JAVĘ" : "BRAK JAVY"}</span></div><label htmlFor="java">ŚCIEŻKA DO JAVA EXECUTABLE</label><input id="java" value={javaPath} onChange={e => setJavaPath(e.target.value)} placeholder={navigator.userAgent.includes("Windows") ? "C:\Program Files\Java\bin\java.exe" : "/usr/bin/java"} /><p className="setting-help">Pozostaw puste, aby użyć Javy dostępnej w systemowym PATH. Wymagana wersja Javy zależy od wybranej wersji Minecrafta. Lunexa sprawdza kompatybilność przed uruchomieniem.</p><button className="launch-button settings-save" onClick={() => { localStorage.setItem("lunexa-java", javaPath); void refreshJava(); }}><span>ZAPISZ I SPRAWDŹ</span><b>→</b></button><div className="settings-divider" /><div className="settings-title"><div><span className="section-eyebrow">KATALOG GRY</span><h2>Dane lokalne</h2></div></div><p className="setting-help">Pliki Minecrafta i konfiguracja Lunexa są przechowywane w katalogu danych użytkownika, w folderze Lunexa/minecraft.</p></section></div>}
 
-        {section === "updates" && <div className="page-content inner-page"><div className="page-intro"><span className="section-eyebrow">LUNEXA RELEASES</span><h1>Zawsze<br /><em>na bieżąco.</em></h1><p>Sprawdź najnowszą wersję i pobierz instalator bezpośrednio z oficjalnej strony aktualizacji Lunexa.</p></div><section className="settings-card update-detail"><div className="update-large-icon">↻</div><span className="section-eyebrow">ZAINSTALOWANA WERSJA</span><h2>Lunexa {APP_VERSION}</h2><div className="update-result">{updateState === "checking" ? "Sprawdzanie dostępności aktualizacji…" : updateState === "error" ? "Nie udało się połączyć z GitHub. Spróbuj ponownie." : updateState === "available" ? "Dostępna jest nowsza wersja: " + (release?.tag_name || "") : "Korzystasz z najnowszej wersji."}</div><div className="update-actions"><button className="launch-button" onClick={() => void checkUpdates()}><span>SPRAWDŹ PONOWNIE</span><b>↻</b></button><a className="release-link" href="https://stronezrobie-hub.github.io/lunexa.mc/" target="_blank" rel="noreferrer">OTWÓRZ STRONĘ AKTUALIZACJI ↗</a>{release && <a className="release-link" href={release.html_url} target="_blank" rel="noreferrer">HISTORIA WYDAŃ GITHUB ↗</a>}</div><p className="setting-help">Aby zaktualizować Lunexę: otwórz stronę aktualizacji, pobierz najnowszy instalator Windows, zamknij launcher i uruchom pobrany plik. Instalator aktualizuje program; dane Minecrafta pozostają w katalogu użytkownika.</p></section></div>}
+        {section === "updates" && <div className="page-content inner-page"><div className="page-intro"><span className="section-eyebrow">LUNEXA RELEASES</span><h1>Zawsze<br /><em>na bieżąco.</em></h1><p>Sprawdź najnowszą wersję i pobierz instalator bezpośrednio z oficjalnej strony aktualizacji Lunexa.</p></div><section className="settings-card update-detail"><div className="update-large-icon">↻</div><span className="section-eyebrow">ZAINSTALOWANA WERSJA</span><h2>Lunexa {APP_VERSION}</h2><div className="update-result">{updateState === "checking" ? "Sprawdzanie dostępności aktualizacji…" : updateState === "error" ? "Nie udało się połączyć z GitHub. Spróbuj ponownie." : updateState === "available" ? "Dostępna jest nowsza wersja: " + (release?.tag_name || "") : "Korzystasz z najnowszej wersji."}</div><div className="update-actions">{updateState === "available" && <button className="launch-button" onClick={() => void installUpdate()} disabled={updateBusy || !release?.assets?.some(asset => asset.name.toLowerCase().endsWith(".exe"))}><span>{updateBusy ? "POBIERANIE INSTALATORA…" : "AKTUALIZUJ TERAZ"}</span><b>{updateBusy ? <span className="spinner" /> : "↓"}</b></button>}<button className="launch-button" onClick={() => void checkUpdates()} disabled={updateBusy}><span>SPRAWDŹ PONOWNIE</span><b>↻</b></button><a className="release-link" href="https://stronezrobie-hub.github.io/lunexa.mc/" target="_blank" rel="noreferrer">OTWÓRZ STRONĘ AKTUALIZACJI ↗</a>{release && <a className="release-link" href={release.html_url} target="_blank" rel="noreferrer">HISTORIA WYDAŃ GITHUB ↗</a>}</div>{updateError && <div className="error-box">{updateError}</div>}<p className="setting-help">Przycisk AKTUALIZUJ TERAZ pobiera oficjalny instalator Windows z GitHub Releases, uruchamia go i zamyka Lunexę, aby instalator mógł podmienić pliki programu. Twoje światy i pozostałe dane Minecrafta pozostają w katalogu użytkownika.</p></section></div>}
       </section>
     </main>
   );
