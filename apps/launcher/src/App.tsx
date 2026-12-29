@@ -100,7 +100,8 @@ export default function App() {
     try { await invoke("open_external_url", { url }); }
     catch (e) { setUpdateError("Nie można otworzyć przeglądarki: " + String(e)); }
   };
-\n  const installUpdate = async () => {
+
+  const installUpdate = async () => {
     const installer = release?.assets?.find(asset => asset.name.toLowerCase().endsWith(".exe"));
     if (!installer) { setUpdateError("Brak instalatora Windows w najnowszym wydaniu."); return; }
     setUpdateBusy(true);
