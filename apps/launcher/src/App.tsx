@@ -96,7 +96,11 @@ export default function App() {
     } finally { setBusy(false); }
   };
 
-  const openExternal = async (url: string) => {\n    try { await invoke("open_external_url", { url }); }\n    catch (e) { setUpdateError("Nie można otworzyć przeglądarki: " + String(e)); }\n  };\n\n  const installUpdate = async () => {
+  const openExternal = async (url: string) => {
+    try { await invoke("open_external_url", { url }); }
+    catch (e) { setUpdateError("Nie można otworzyć przeglądarki: " + String(e)); }
+  };
+\n  const installUpdate = async () => {
     const installer = release?.assets?.find(asset => asset.name.toLowerCase().endsWith(".exe"));
     if (!installer) { setUpdateError("Brak instalatora Windows w najnowszym wydaniu."); return; }
     setUpdateBusy(true);
