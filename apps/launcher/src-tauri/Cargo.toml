@@ -1,6 +1,6 @@
 [package]
 name = "lunexa"
-version = "0.2.0"
+version = "0.3.0"
 description = "Lunexa Minecraft Java Edition Launcher"
 authors = ["Lunexa contributors"]
 edition = "2021"
