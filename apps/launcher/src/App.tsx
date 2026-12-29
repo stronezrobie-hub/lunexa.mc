@@ -166,16 +166,16 @@ export default function App() {
       </aside>
 
       <section className="main-area">
-        <header className="topbar"><div className="breadcrumb">LUNEXA <span>/</span> {section === "play" ? "START" : section === "versions" ? "WERSJE GRY" : section === "settings" ? "USTAWIENIA" : "AKTUALIZACJE"}</div><div className="topbar-right"><span className="build-label">BUILD {APP_VERSION}</span><button className="icon-button" title="Sprawdź aktualizacje" onClick={() => { navigate("updates"); void checkUpdates(); }}>↻</button></div></header>
+        <header className="topbar"><div className="breadcrumb">LUNEXA <span>/</span> {section === "play" ? "START" : section === "versions" ? "WERSJE GRY" : section === "settings" ? "USTAWIENIA" : "AKTUALIZACJE"}</div><div className="topbar-right"><span className="status-chip"><i /> JAVA EDITION</span><span className="status-chip">BUILD {APP_VERSION}</span><button className="icon-button" title="Sprawdź aktualizacje" onClick={() => { navigate("updates"); void checkUpdates(); }}>↻</button></div></header>
 
         {section === "play" && <div className="page-content">
           <section className="hero-banner">
             <div className="hero-shade" />
-            <div className="hero-content"><div className="hero-kicker"><span className="kicker-line" /> TWOJA PRZYGODA ZACZYNA SIĘ TUTAJ</div><h1>Wskakuj do<br /><em>świata Minecraft.</em></h1><p>Twoja gra. Twoje zasady. Jedno miejsce do uruchamiania ulubionych światów.</p><button className="hero-cta" onClick={() => document.getElementById("launch-panel")?.scrollIntoView({ behavior: "smooth" })}>PRZYGOTUJ GRĘ <span>↓</span></button></div>
+            <div className="hero-content"><div className="hero-kicker"><span className="kicker-line" /> TWOJA PRZYGODA ZACZYNA SIĘ TUTAJ</div><h1>Wskakuj do<br /><em>świata Minecraft.</em></h1><p>Twoja gra. Twoje zasady. Jedno miejsce do uruchamiania ulubionych światów.</p><button className="hero-cta" onClick={() => document.getElementById("launch-panel")?.scrollIntoView({ behavior: "smooth" })}>GRAJ TERAZ <span>▶</span></button></div>
             <div className="hero-version"><span className="hero-version-dot" /> JAVA EDITION <b>·</b> {version}</div>
           </section>
 
-          <div className="section-heading"><div><span className="section-eyebrow">CENTRUM GRY</span><h2>Gotowy na kolejną przygodę?</h2></div><span className="live-tag"><i /> LAUNCHER ONLINE</span></div>
+          <div className="section-heading"><div><span className="section-eyebrow">CENTRUM GRY</span><h2>Twoje centrum Minecraft</h2></div><span className="live-tag"><i /> GOTOWY DO GRY</span></div>
           <div className="dashboard-grid">
             <section className="launch-card" id="launch-panel">
               <div className="card-topline"><span className="section-eyebrow">NOWA SESJA</span><span className="card-number">01 / START</span></div>
@@ -198,8 +198,8 @@ export default function App() {
               <p className="status-line">{message}</p>
             </section>
             <aside className="right-column">
-              <section className="info-card featured-info"><div className="info-card-icon">✦</div><span className="section-eyebrow">TWOJA INSTALACJA</span><h3>Wszystko<br />w jednym miejscu.</h3><p>Wersje gry i ustawienia przechowywane lokalnie na Twoim komputerze.</p><button onClick={() => navigate("versions")}>ZARZĄDZAJ WERSJAMI <span>→</span></button></section>
-              <section className="info-card update-card"><div className="update-card-head"><span className="section-eyebrow">AKTUALIZACJE</span><span className="update-icon">↻</span></div><h3>{updateState === "available" ? "Nowa wersja czeka." : updateState === "current" ? "Masz aktualną wersję." : updateState === "error" ? "Nie można sprawdzić." : "Sprawdzanie wersji…"}</h3><p>{release ? "Najnowsze wydanie: " + release.tag_name : "Sprawdź wydania Lunexa na GitHubie."}</p><button onClick={() => { navigate("updates"); void checkUpdates(); }}>SZCZEGÓŁY <span>→</span></button></section>
+              <section className="info-card featured-info"><div className="info-card-icon">✦</div><span className="section-eyebrow">TWOJA KONFIGURACJA</span><h3>Twoje<br />środowisko gry.</h3><p>Minecraft {version} · {loader === "vanilla" ? "Vanilla" : loader[0].toUpperCase() + loader.slice(1)}. Wszystkie ustawienia są zapisane lokalnie.</p><button onClick={() => navigate("settings")}>USTAWIENIA LAUNCHERA <span>→</span></button></section>
+              <section className="info-card update-card"><div className="update-card-head"><span className="section-eyebrow">STATUS I AKTUALIZACJE</span><span className="update-icon">↻</span></div><h3>{updateState === "available" ? "Nowa wersja czeka." : updateState === "current" ? "Masz aktualną wersję." : updateState === "error" ? "Nie można sprawdzić." : "Sprawdzanie wersji…"}</h3><p>{release ? "Najnowsze wydanie: " + release.tag_name : "Sprawdź dostępność najnowszej wersji launchera."}</p><button onClick={() => { navigate("updates"); void checkUpdates(); }}>SZCZEGÓŁY <span>→</span></button></section>
             </aside>
           </div>
           <div className="bottom-note"><span>ⓘ</span> Profil offline nie jest kontem Microsoft i nie zapewnia autoryzacji na serwerach online.</div>
