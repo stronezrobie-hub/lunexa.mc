@@ -180,10 +180,10 @@ export default function App() {
           <div className="section-heading"><div><span className="section-eyebrow">CENTRUM GRY</span><h2>Twoje centrum Minecraft</h2></div><span className="live-tag"><i /> GOTOWY DO GRY</span></div>
           <div className="dashboard-grid">
             <section className="launch-card" id="launch-panel">
-              <div className="card-topline"><span className="section-eyebrow">NOWA SESJA</span><span className="card-number">01 / START</span></div>
-              <h3>Uruchom Minecraft</h3><p className="card-description">Wybierz profil i wersję, a resztą zajmie się Lunexa.</p>
+              <div className="card-topline"><span className="section-eyebrow">SESJA & URUCHAMIANIE</span></div>
+              <h3>Szybki start</h3>
               <label htmlFor="nickname">TWÓJ NICK</label><input id="nickname" value={username} onChange={e => setUsername(e.target.value)} placeholder="Wpisz nick gracza" maxLength={16} autoComplete="off" />
-              <div className="field-row"><label htmlFor="version">WERSJA GRY</label><button className="text-link" onClick={() => navigate("versions")}>Zobacz wersje <span>↗</span></button></div>
+              <label htmlFor="version">WERSJA GRY</label>
               <select id="version" value={version} onChange={e => { setVersion(e.target.value); localStorage.setItem("lunexa-version", e.target.value); void refreshJava(e.target.value); }}>
                 {versions.map(v => <option key={v.id} value={v.id}>Minecraft {v.id} · {v.label}</option>)}
               </select>
@@ -191,8 +191,7 @@ export default function App() {
               <select id="loader" value={loader} onChange={e => { setLoader(e.target.value); localStorage.setItem("lunexa-loader", e.target.value); }}>
                 <option value="vanilla">Vanilla</option><option value="fabric">Fabric</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option><option value="quilt">Quilt</option>
               </select>
-              <div className="selected-version"><span className="version-cube">▧</span><div><strong>Minecraft {selectedVersion.id}</strong><small>{selectedVersion.label} · {selectedVersion.type}</small></div><span className="version-check">✓</span></div>
-              <div className="java-state"><span className={java?.available ? "java-indicator" : "java-indicator offline"} /><div><strong>{java?.available ? "Java jest gotowa" : "Wymagana inna wersja Javy"}</strong><small>{java?.version || java?.message || "Sprawdzanie środowiska…"}</small></div><button className="refresh-java" onClick={() => void refreshJava()} title="Sprawdź ponownie">↻</button></div>
+              <button className="text-link manage-versions" onClick={() => navigate("versions")}>Zarządzaj wersjami <span>›</span></button>
               <button className="launch-button" onClick={() => void play()} disabled={busy || !username.trim() || !java?.available}><span>{busy ? "PRZYGOTOWYWANIE GRY…" : "URUCHOM GRĘ"}</span><b>{busy ? <span className="spinner" /> : "→"}</b></button>
               <p className="microcopy">Pierwsze uruchomienie pobiera pliki gry. Wymagane połączenie z internetem.</p>
               {error && <div className="error-box">{error}</div>}
