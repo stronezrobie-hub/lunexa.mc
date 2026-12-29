@@ -8,7 +8,7 @@ type JavaStatus = { available: boolean; executable: string; version: string | nu
 type LaunchResult = { installed_version: string; process_id: number; game_directory: string };
 type ReleaseInfo = { tag_name: string; html_url: string; name: string; published_at: string; assets: { name: string; browser_download_url: string }[] };
 
-const APP_VERSION = "0.6.0";
+const APP_VERSION = "0.6.1";
 type VersionOption = { id: string; label: string; type: string; badge: string };
 const VERSIONS: VersionOption[] = [
   { id: "1.21.4", label: "Najnowsza obsługiwana", type: "Vanilla", badge: "POPULARNA" },
