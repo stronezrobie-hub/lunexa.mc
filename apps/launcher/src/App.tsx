@@ -7,7 +7,8 @@ type LaunchResult = { installed_version: string; process_id: number; game_direct
 type ReleaseInfo = { tag_name: string; html_url: string; name: string; published_at: string; assets: { name: string; browser_download_url: string }[] };
 
 const APP_VERSION = "0.3.0";
-const VERSIONS = [
+type VersionOption = { id: string; label: string; type: string; badge: string };
+const VERSIONS: VersionOption[] = [
   { id: "1.21.4", label: "Najnowsza obsługiwana", type: "Vanilla", badge: "POPULARNA" },
   { id: "1.20.1", label: "Stabilna", type: "Vanilla", badge: "" },
   { id: "1.19.4", label: "Klasyczna", type: "Vanilla", badge: "" },
