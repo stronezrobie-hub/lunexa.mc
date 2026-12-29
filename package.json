@@ -3,9 +3,13 @@
   "private": true,
   "version": "0.1.0",
   "packageManager": "pnpm@10.0.0",
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
     "dev": "pnpm --filter @lunexa/launcher dev",
     "build": "pnpm --filter @lunexa/launcher build",
+    "build:website": "npm run build --workspace @lunexa/website",
     "typecheck": "pnpm --filter @lunexa/launcher typecheck"
   }
 }
