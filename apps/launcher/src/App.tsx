@@ -1,98 +1,143 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
-type Section = "play" | "settings";
+type Section = "play" | "versions" | "settings" | "updates";
 type JavaStatus = { available: boolean; executable: string; version: string | null; message: string };
 type LaunchResult = { installed_version: string; process_id: number; game_directory: string };
+type ReleaseInfo = { tag_name: string; html_url: string; name: string; published_at: string; assets: { name: string; browser_download_url: string }[] };
 
-const versions = ["1.21.4"];
+const APP_VERSION = "0.1.0";
+const VERSIONS = [
+  { id: "1.21.4", label: "Najnowsza obsługiwana", type: "Vanilla", badge: "POPULARNA" },
+  { id: "1.20.1", label: "Stabilna", type: "Vanilla", badge: "" },
+  { id: "1.19.4", label: "Klasyczna", type: "Vanilla", badge: "" },
+  { id: "1.18.2", label: "Starsza wersja", type: "Vanilla", badge: "" },
+  { id: "1.16.5", label: "Legacy", type: "Vanilla", badge: "" },
+];
 
 export default function App() {
   const [section, setSection] = useState<Section>("play");
   const [username, setUsername] = useState(localStorage.getItem("lunexa-username") || "");
-  const [version, setVersion] = useState("1.21.4");
+  const [version, setVersion] = useState(localStorage.getItem("lunexa-version") || "1.21.4");
   const [javaPath, setJavaPath] = useState(localStorage.getItem("lunexa-java") || "");
   const [java, setJava] = useState<JavaStatus | null>(null);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("Wpisz nick i wybierz wersję Minecrafta.");
+  const [message, setMessage] = useState("Wybierz wersję i przygotuj się do gry.");
   const [error, setError] = useState("");
   const [lastLaunch, setLastLaunch] = useState<LaunchResult | null>(null);
+  const [release, setRelease] = useState<ReleaseInfo | null>(null);
+  const [updateState, setUpdateState] = useState<"checking" | "current" | "available" | "error">("checking");
+
+  const selectedVersion = useMemo(() => VERSIONS.find(item => item.id === version) || VERSIONS[0], [version]);
 
   const refreshJava = async () => {
     try { setJava(await invoke<JavaStatus>("check_java", { javaPath: javaPath || null })); }
     catch { setJava({ available: false, executable: "", version: null, message: "Uruchom aplikację Lunexa jako program desktopowy." }); }
   };
 
-  useEffect(() => { void refreshJava(); }, []);
+  const checkUpdates = async () => {
+    setUpdateState("checking");
+    try {
+      const response = await fetch("https://api.github.com/repos/stronezrobie-hub/lunexa.mc/releases/latest", {
+        headers: { Accept: "application/vnd.github+json" },
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error("Nie udało się sprawdzić GitHub Releases.");
+      const data = await response.json() as ReleaseInfo;
+      setRelease(data);
+      const remote = data.tag_name.replace(/^v/, "").split("-")[0];
+      setUpdateState(remote !== APP_VERSION ? "available" : "current");
+    } catch { setUpdateState("error"); }
+  };
+
+  useEffect(() => {
+    void refreshJava();
+    void checkUpdates();
+  }, []);
 
   const play = async () => {
     setError("");
     setLastLaunch(null);
     setBusy(true);
-    setMessage("Przygotowywanie instalacji Minecraft Java…");
+    setMessage("Pobieranie i przygotowywanie plików Minecraft…");
     localStorage.setItem("lunexa-username", username);
     localStorage.setItem("lunexa-java", javaPath);
+    localStorage.setItem("lunexa-version", version);
     try {
       const result = await invoke<LaunchResult>("install_and_launch", {
         username: username.trim(), version, javaPath: javaPath.trim() || null
       });
       setLastLaunch(result);
-      setMessage("Minecraft został uruchomiony. Możesz zamknąć Lunexa — gra będzie działać dalej.");
+      setMessage("Proces Minecraft został uruchomiony. Możesz zamknąć Lunexę.");
     } catch (e) {
       setError(String(e));
       setMessage("Nie udało się uruchomić gry.");
     } finally { setBusy(false); }
   };
 
+  const navigate = (next: Section) => setSection(next);
+
   return (
-    <main className="shell">
+    <main className="app-shell">
       <aside className="sidebar">
-        <a className="brand" href="#"><span className="brand-mark">L</span><span>LUNEXA</span></a>
-        <span className="eyebrow sidebar-eyebrow">MINECRAFT JAVA</span>
-        <nav aria-label="Main navigation">
-          <button className={section === "play" ? "nav-item active" : "nav-item"} onClick={() => setSection("play")}>Graj</button>
-          <button className={section === "settings" ? "nav-item active" : "nav-item"} onClick={() => setSection("settings")}>Ustawienia</button>
+        <a className="brand" href="#" onClick={e => { e.preventDefault(); navigate("play"); }}>
+          <span className="brand-symbol"><i /><i /><i /><i /></span>
+          <span className="brand-name">LUNEXA<span>LAUNCHER</span></span>
+        </a>
+        <div className="nav-caption">MENU GŁÓWNE</div>
+        <nav className="navigation">
+          <button className={section === "play" ? "nav-link selected" : "nav-link"} onClick={() => navigate("play")}><span className="nav-icon">⌂</span>Przegląd</button>
+          <button className={section === "versions" ? "nav-link selected" : "nav-link"} onClick={() => navigate("versions")}><span className="nav-icon">▦</span>Wersje gry</button>
+          <button className={section === "settings" ? "nav-link selected" : "nav-link"} onClick={() => navigate("settings")}><span className="nav-icon">⚙</span>Ustawienia</button>
+          <button className={section === "updates" ? "nav-link selected" : "nav-link"} onClick={() => navigate("updates")}><span className="nav-icon">↻</span>Aktualizacje <span className="nav-indicator" /></button>
         </nav>
-        <div className="sidebar-footer"><span className="status-dot" />Dane przechowywane lokalnie</div>
+        <div className="sidebar-bottom">
+          <div className="profile-card"><div className="avatar">{(username.trim()[0] || "L").toUpperCase()}</div><div className="profile-copy"><strong>{username.trim() || "Gracz Lunexa"}</strong><span>Profil lokalny</span></div><span className="online-dot" /></div>
+          <div className="sidebar-foot"><span className="online-dot" /> Wszystko gotowe do gry</div>
+        </div>
       </aside>
-      <section className="workspace">
-        <header className="topbar"><span className="topbar-label">MINECRAFT: JAVA EDITION</span><span className="version-pill">ALPHA 0.1.0</span></header>
-        {section === "play" ? <div className="content">
-          <p className="eyebrow">TWÓJ ŚWIAT CZEKA</p>
-          <h1>Gotowy do gry<span>.</span></h1>
-          <p className="lead">Wybierz nick i wersję. Lunexa pobierze pliki gry do lokalnego katalogu, a następnie uruchomi Minecraft Java Edition.</p>
-          <section className="play-panel">
-            <div className="panel-heading"><div><span className="eyebrow">NOWA SESJA</span><h2>Uruchom Minecraft</h2></div><div className="game-cube">✦</div></div>
-            <label htmlFor="nickname">Nick gracza</label>
-            <input id="nickname" value={username} onChange={e => setUsername(e.target.value)} placeholder="np. Steve123" maxLength={16} autoComplete="off" />
-            <label htmlFor="version">Wersja gry</label>
-            <select id="version" value={version} onChange={e => setVersion(e.target.value)}>
-              {versions.map(v => <option key={v} value={v}>Minecraft {v} · Vanilla</option>)}
-            </select>
-            <div className="java-state">
-              <span className={java?.available ? "status-dot" : "status-dot offline"} />
-              <div><strong>{java?.available ? "Java wykryta" : "Brak Javy"}</strong><small>{java?.version || java?.message || "Sprawdzanie środowiska…"}</small></div>
-              <button className="quiet-button" onClick={() => void refreshJava()}>Sprawdź ponownie</button>
-            </div>
-            <button className="play-button" onClick={() => void play()} disabled={busy || !username.trim() || !java?.available}>
-              {busy ? <><span className="spinner" /> Przygotowywanie gry…</> : "POBIERZ / GRAJ"}
-            </button>
-            <p className="fine-print">Pierwsze uruchomienie wymaga internetu i Javy 64-bit. Pobieranie może zająć kilka minut.</p>
+
+      <section className="main-area">
+        <header className="topbar"><div className="breadcrumb">LUNEXA <span>/</span> {section === "play" ? "START" : section === "versions" ? "WERSJE GRY" : section === "settings" ? "USTAWIENIA" : "AKTUALIZACJE"}</div><div className="topbar-right"><span className="build-label">BUILD {APP_VERSION}</span><button className="icon-button" title="Sprawdź aktualizacje" onClick={() => { navigate("updates"); void checkUpdates(); }}>↻</button></div></header>
+
+        {section === "play" && <div className="page-content">
+          <section className="hero-banner">
+            <div className="hero-shade" />
+            <div className="hero-content"><div className="hero-kicker"><span className="kicker-line" /> TWOJA PRZYGODA ZACZYNA SIĘ TUTAJ</div><h1>Wskakuj do<br /><em>świata Minecraft.</em></h1><p>Twoja gra. Twoje zasady. Jedno miejsce do uruchamiania ulubionych światów.</p><button className="hero-cta" onClick={() => document.getElementById("launch-panel")?.scrollIntoView({ behavior: "smooth" })}>PRZYGOTUJ GRĘ <span>↓</span></button></div>
+            <div className="hero-version"><span className="hero-version-dot" /> JAVA EDITION <b>·</b> {version}</div>
           </section>
-          <div className="notice"><strong>Tryb offline</strong><span>Profil lokalny nie jest kontem Microsoft Premium. Nie umożliwia wejścia na serwery wymagające autoryzacji Microsoft.</span></div>
-          {error && <div className="error-box">{error}</div>}
-          {lastLaunch && <div className="success-box">Uruchomiono {lastLaunch.installed_version} · PID {lastLaunch.process_id}<br/><small>{lastLaunch.game_directory}</small></div>}
-          <p className="status-line">{message}</p>
-        </div> : <div className="content">
-          <p className="eyebrow">LUNEXA / USTAWIENIA</p><h1>Środowisko<span>.</span></h1>
-          <p className="lead">Wskaż Javę, jeśli nie jest dostępna w systemowym PATH.</p>
-          <section className="play-panel settings-panel">
-            <label htmlFor="java">Ścieżka do Java executable (opcjonalnie)</label>
-            <input id="java" value={javaPath} onChange={e => setJavaPath(e.target.value)} placeholder={navigator.userAgent.includes("Windows") ? "C:\Program Files\Java\bin\java.exe" : "/usr/bin/java"} />
-            <button className="play-button" onClick={() => { localStorage.setItem("lunexa-java", javaPath); void refreshJava(); }}>ZAPISZ I SPRAWDŹ JAVĘ</button>
-            {java && <p className="status-line">{java.message} {java.version || ""}</p>}
-          </section>
+
+          <div className="section-heading"><div><span className="section-eyebrow">CENTRUM GRY</span><h2>Gotowy na kolejną przygodę?</h2></div><span className="live-tag"><i /> LAUNCHER ONLINE</span></div>
+          <div className="dashboard-grid">
+            <section className="launch-card" id="launch-panel">
+              <div className="card-topline"><span className="section-eyebrow">NOWA SESJA</span><span className="card-number">01 / START</span></div>
+              <h3>Uruchom Minecraft</h3><p className="card-description">Wybierz profil i wersję, a resztą zajmie się Lunexa.</p>
+              <label htmlFor="nickname">TWÓJ NICK</label><input id="nickname" value={username} onChange={e => setUsername(e.target.value)} placeholder="Wpisz nick gracza" maxLength={16} autoComplete="off" />
+              <div className="field-row"><label htmlFor="version">WERSJA GRY</label><button className="text-link" onClick={() => navigate("versions")}>Zobacz wersje <span>↗</span></button></div>
+              <select id="version" value={version} onChange={e => { setVersion(e.target.value); localStorage.setItem("lunexa-version", e.target.value); }}>
+                {VERSIONS.map(v => <option key={v.id} value={v.id}>Minecraft {v.id} · {v.type}</option>)}
+              </select>
+              <div className="selected-version"><span className="version-cube">▧</span><div><strong>Minecraft {selectedVersion.id}</strong><small>{selectedVersion.label} · {selectedVersion.type}</small></div><span className="version-check">✓</span></div>
+              <div className="java-state"><span className={java?.available ? "java-indicator" : "java-indicator offline"} /><div><strong>{java?.available ? "Java jest gotowa" : "Wymagana Java 21"}</strong><small>{java?.version || java?.message || "Sprawdzanie środowiska…"}</small></div><button className="refresh-java" onClick={() => void refreshJava()} title="Sprawdź ponownie">↻</button></div>
+              <button className="launch-button" onClick={() => void play()} disabled={busy || !username.trim() || !java?.available}><span>{busy ? "PRZYGOTOWYWANIE GRY…" : "URUCHOM GRĘ"}</span><b>{busy ? <span className="spinner" /> : "→"}</b></button>
+              <p className="microcopy">Pierwsze uruchomienie pobiera pliki gry. Wymagane połączenie z internetem.</p>
+              {error && <div className="error-box">{error}</div>}
+              {lastLaunch && <div className="success-box">Uruchomiono Minecraft {lastLaunch.installed_version} · PID {lastLaunch.process_id}<small>{lastLaunch.game_directory}</small></div>}
+              <p className="status-line">{message}</p>
+            </section>
+            <aside className="right-column">
+              <section className="info-card featured-info"><div className="info-card-icon">✦</div><span className="section-eyebrow">TWOJA INSTALACJA</span><h3>Wszystko<br />w jednym miejscu.</h3><p>Wersje gry i ustawienia przechowywane lokalnie na Twoim komputerze.</p><button onClick={() => navigate("versions")}>ZARZĄDZAJ WERSJAMI <span>→</span></button></section>
+              <section className="info-card update-card"><div className="update-card-head"><span className="section-eyebrow">AKTUALIZACJE</span><span className="update-icon">↻</span></div><h3>{updateState === "available" ? "Nowa wersja czeka." : updateState === "current" ? "Masz aktualną wersję." : updateState === "error" ? "Nie można sprawdzić." : "Sprawdzanie wersji…"}</h3><p>{release ? "Najnowsze wydanie: " + release.tag_name : "Sprawdź wydania Lunexa na GitHubie."}</p><button onClick={() => { navigate("updates"); void checkUpdates(); }}>SZCZEGÓŁY <span>→</span></button></section>
+            </aside>
+          </div>
+          <div className="bottom-note"><span>ⓘ</span> Profil offline nie jest kontem Microsoft i nie zapewnia autoryzacji na serwerach online.</div>
         </div>}
+
+        {section === "versions" && <div className="page-content inner-page"><div className="page-intro"><span className="section-eyebrow">BIBLIOTEKA MINECRAFT</span><h1>Wybierz swój<br /><em>świat gry.</em></h1><p>Wybierz wersję, której chcesz używać. Instalacja zostanie pobrana automatycznie przy pierwszym uruchomieniu.</p></div><div className="version-list">{VERSIONS.map((item, index) => <button key={item.id} className={version === item.id ? "version-row active-version" : "version-row"} onClick={() => { setVersion(item.id); localStorage.setItem("lunexa-version", item.id); navigate("play"); }}><span className="version-index">0{index + 1}</span><span className="version-tile">▧</span><span className="version-meta"><strong>Minecraft {item.id}</strong><small>{item.label} · {item.type}</small></span>{item.badge && <span className="popular-badge">{item.badge}</span>}<span className="version-action">{version === item.id ? "WYBRANA ✓" : "WYBIERZ →"}</span></button>)}</div><div className="bottom-note">Dostępne są obecnie wersje Vanilla. Modloadery i snapshoty zostaną dodane w kolejnych wydaniach.</div></div>}
+
+        {section === "settings" && <div className="page-content inner-page"><div className="page-intro"><span className="section-eyebrow">KONFIGURACJA</span><h1>Ustawienia<br /><em>launchera.</em></h1><p>Dostosuj środowisko uruchomieniowe Minecrafta.</p></div><section className="settings-card"><div className="settings-title"><div><span className="section-eyebrow">ŚRODOWISKO JAVA</span><h2>Runtime gry</h2></div><span className={java?.available ? "settings-status good" : "settings-status"}>{java?.available ? "WYKRYTO JAVĘ" : "BRAK JAVY"}</span></div><label htmlFor="java">ŚCIEŻKA DO JAVA EXECUTABLE</label><input id="java" value={javaPath} onChange={e => setJavaPath(e.target.value)} placeholder={navigator.userAgent.includes("Windows") ? "C:\Program Files\Java\bin\java.exe" : "/usr/bin/java"} /><p className="setting-help">Pozostaw puste, aby użyć Javy dostępnej w systemowym PATH. Aktualna konfiguracja wymaga Java 21 lub nowszej.</p><button className="launch-button settings-save" onClick={() => { localStorage.setItem("lunexa-java", javaPath); void refreshJava(); }}><span>ZAPISZ I SPRAWDŹ</span><b>→</b></button><div className="settings-divider" /><div className="settings-title"><div><span className="section-eyebrow">KATALOG GRY</span><h2>Dane lokalne</h2></div></div><p className="setting-help">Pliki Minecrafta i konfiguracja Lunexa są przechowywane w katalogu danych użytkownika, w folderze Lunexa/minecraft.</p></section></div>}
+
+        {section === "updates" && <div className="page-content inner-page"><div className="page-intro"><span className="section-eyebrow">LUNEXA RELEASES</span><h1>Zawsze<br /><emna>na bieżąco.</emna></h1><p>Lunexa sprawdza najnowsze wydania opublikowane w repozytorium GitHub.</p></div><section className="settings-card update-detail"><div className="update-large-icon">↻</div><span className="section-eyebrow">ZAINSTALOWANA WERSJA</span><h2>Lunexa {APP_VERSION}</h2><div className="update-result">{updateState === "checking" ? "Sprawdzanie dostępności aktualizacji…" : updateState === "error" ? "Nie udało się połączyć z GitHub. Spróbuj ponownie." : updateState === "available" ? "Dostępna jest nowsza wersja: " + (release?.tag_name || "") : "Korzystasz z najnowszej wersji."}</div><div className="update-actions"><button className="launch-button" onClick={() => void checkUpdates()}><span>SPRAWDŹ PONOWNIE</span><b>↻</b></button>{release && <a className="release-link" href={release.html_url} target="_blank" rel="noreferrer">OTWÓRZ WYDANIE NA GITHUBIE ↗</a>}</div><p className="setting-help">W tej wersji launcher informuje o nowych wydaniach i otwiera stronę pobierania. Cicha aktualizacja bezpośrednio w aplikacji wymaga skonfigurowania podpisywania pakietów aktualizacyjnych.</p></section></div>}
       </section>
     </main>
   );
