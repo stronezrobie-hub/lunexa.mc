@@ -49,11 +49,14 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: apps/launcher
-          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v0.5.2-alpha' }}
-          releaseName: "Lunexa ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v0.5.2-alpha' }}"
+          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v0.6.0-alpha' }}
+          releaseName: "Lunexa ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v0.6.0-alpha' }}"
           releaseBody: "Lunexa Minecraft Java Edition Launcher alpha. Read the README for Java requirements and offline-profile limitations."
           releaseDraft: false
-          prerelease: true
+          prerelease: false
+          uploadUpdaterJson: true
           args: --bundles ${{ matrix.bundles }}
