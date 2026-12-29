@@ -150,7 +150,7 @@ export default function App() {
       <aside className="sidebar">
         <a className="brand" href="#" onClick={e => { e.preventDefault(); navigate("play"); }}>
           <span className="brand-symbol" aria-label="Lunexa"><svg viewBox="0 0 48 48" role="img" aria-hidden="true"><path d="M30.8 5.5a18.7 18.7 0 1 0 11.7 30.1A16.2 16.2 0 0 1 30.8 5.5Z" /><path d="m27 13 3.2 7.8L38 24l-7.8 3.2L27 35l-3.2-7.8L16 24l7.8-3.2L27 13Z" /><circle cx="11" cy="10" r="2.2" /></svg></span>
-          <span className="brand-name">LUNEXA<span>LAUNCHER</span></span>
+          <span className="brand-name">LUNEXA<span>LAUNCHER</span></span><span className="brand-version">v1.2.4</span>
         </a>
         <div className="nav-caption">MENU GŁÓWNE</div>
         <nav className="navigation">
