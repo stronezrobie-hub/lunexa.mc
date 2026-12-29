@@ -1,0 +1,11 @@
+{
+  "name": "lunexa",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "dev": "pnpm --filter @lunexa/launcher dev",
+    "build": "pnpm --filter @lunexa/launcher build",
+    "typecheck": "pnpm --filter @lunexa/launcher typecheck"
+  }
+}
