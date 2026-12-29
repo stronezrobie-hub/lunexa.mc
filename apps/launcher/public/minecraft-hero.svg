@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="600" viewBox="0 0 1600 600">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#7894a7"/><stop offset=".48" stop-color="#f6bd87"/><stop offset="1" stop-color="#f7d8a4"/></linearGradient>
+ <linearGradient id="water" x2="0" y2="1"><stop stop-color="#829c91"/><stop offset="1" stop-color="#203d36"/></linearGradient>
+ <linearGradient id="shade" x2="0" y2="1"><stop stop-color="#f5c88f" stop-opacity="0"/><stop offset="1" stop-color="#17251b" stop-opacity=".45"/></linearGradient>
+ <pattern id="grass" width="64" height="42" patternUnits="userSpaceOnUse"><rect width="64" height="42" fill="#46663b"/><rect width="24" height="9" fill="#72934e"/><rect x="34" y="12" width="18" height="8" fill="#557b40"/><rect x="5" y="28" width="20" height="8" fill="#385a34"/></pattern>
+ <pattern id="stone" width="80" height="60" patternUnits="userSpaceOnUse"><rect width="80" height="60" fill="#77766b"/><rect width="36" height="19" fill="#8e8a7a"/><rect x="42" y="22" width="38" height="18" fill="#66675e"/><rect x="5" y="42" width="30" height="18" fill="#5b6258"/></pattern>
+</defs>
+<rect width="1600" height="600" fill="url(#sky)"/>
+<circle cx="620" cy="275" r="68" fill="#ffe4a5" opacity=".92"/>
+<g fill="#fff0d4" opacity=".62"><path d="M170 112h110v22H170zM205 90h68v22h-68zM770 75h140v22H770zM820 51h80v24h-80zM1060 125h120v24h-120zM1100 101h65v24h-65z"/></g>
+<path d="M0 350 140 270 250 320 400 225 535 320 690 250 840 335 1010 235 1160 315 1300 240 1450 310 1600 230V600H0Z" fill="#687c67" opacity=".68"/>
+<!-- left forested valley -->
+<path d="M0 260 125 255 185 300 290 290 360 340 465 325 560 365 655 360 740 405 820 600H0Z" fill="#263e2c"/>
+<path d="M0 325 130 315 205 360 315 345 420 385 535 370 645 415 735 415 810 600H0Z" fill="url(#grass)"/>
+<!-- right mountain and cliff -->
+<path d="M900 370 1010 295 1110 250 1200 160 1290 175 1380 100 1490 135 1600 80V600H920Z" fill="#554d40"/>
+<path d="M960 360 1070 290 1150 245 1230 170 1300 188 1380 118 1490 150 1600 100V265L1500 280 1420 245 1350 320 1260 290 1180 365 1100 345 1030 420Z" fill="url(#stone)"/>
+<path d="M960 360 1070 290 1150 245 1230 170 1300 188 1380 118 1490 150 1600 100V175L1490 220 1400 190 1320 255 1235 235 1160 315 1080 330 1010 410Z" fill="url(#grass)"/>
+<!-- river -->
+<path d="M570 600 690 510 760 440 840 415 920 430 1010 485 1110 520 1260 600Z" fill="url(#water)"/>
+<path d="M710 600 790 520 850 458 920 455 1000 500 1090 548" fill="none" stroke="#b6c4a4" stroke-width="8" opacity=".38"/>
+<path d="M620 600 725 520 790 462" fill="none" stroke="#e0c58f" stroke-width="13" opacity=".55"/>
+<!-- voxel trees -->
+<g>
+ <g transform="translate(90 245)"><rect x="28" y="72" width="22" height="82" fill="#59442d"/><rect x="0" y="40" width="78" height="48" fill="#294a2b"/><rect x="13" y="8" width="55" height="53" fill="#365b32"/><rect x="28" y="-16" width="32" height="40" fill="#426d3a"/><rect x="5" y="52" width="24" height="23" fill="#3c6738"/></g>
+ <g transform="translate(255 290) scale(.8)"><rect x="28" y="72" width="22" height="82" fill="#59442d"/><rect x="0" y="40" width="78" height="48" fill="#294a2b"/><rect x="13" y="8" width="55" height="53" fill="#365b32"/><rect x="28" y="-16" width="32" height="40" fill="#426d3a"/></g>
+ <g transform="translate(420 310) scale(.7)"><rect x="28" y="72" width="22" height="82" fill="#59442d"/><rect x="0" y="40" width="78" height="48" fill="#294a2b"/><rect x="13" y="8" width="55" height="53" fill="#365b32"/><rect x="28" y="-16" width="32" height="40" fill="#426d3a"/></g>
+ <g transform="translate(1260 210) scale(1.05)"><rect x="28" y="72" width="22" height="82" fill="#59442d"/><rect x="0" y="40" width="78" height="48" fill="#294a2b"/><rect x="13" y="8" width="55" height="53" fill="#365b32"/><rect x="28" y="-16" width="32" height="40" fill="#426d3a"/></g>
+ <g transform="translate(1450 190) scale(.85)"><rect x="28" y="72" width="22" height="82" fill="#59442d"/><rect x="0" y="40" width="78" height="48" fill="#294a2b"/><rect x="13" y="8" width="55" height="53" fill="#365b32"/><rect x="28" y="-16" width="32" height="40" fill="#426d3a"/></g>
+</g>
+<rect width="1600" height="600" fill="url(#shade)"/>
+</svg>
