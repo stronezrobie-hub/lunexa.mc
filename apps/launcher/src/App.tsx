@@ -55,19 +55,22 @@ export default function App() {
     setUpdateState("checking");
     setUpdateError("");
     try {
-      const [update, response] = await Promise.all([
-        check(),
-        fetch("https://api.github.com/repos/stronezrobie-hub/lunexa.mc/releases?per_page=10", {
-          headers: { Accept: "application/vnd.github+json" },
-          cache: "no-store",
-        })
-      ]);
-      if (!response.ok) throw new Error("Nie udało się pobrać historii wydań GitHub.");
-      const releases = await response.json() as ReleaseInfo[];
-      const data = releases.filter(item => item.assets?.some(asset => asset.name.toLowerCase().endsWith(".exe"))).sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))[0] || null;
-      setRelease(data);
+      const update = await check();
       setAvailableUpdate(update);
       setUpdateState(update ? "available" : "current");
+      try {
+        const response = await fetch("https://api.github.com/repos/stronezrobie-hub/lunexa.mc/releases?per_page=10", {
+          headers: { Accept: "application/vnd.github+json" },
+          cache: "no-store",
+        });
+        if (response.ok) {
+          const releases = await response.json() as ReleaseInfo[];
+          const data = releases.filter(item => item.assets?.some(asset => asset.name.toLowerCase().endsWith(".exe"))).sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))[0] || null;
+          setRelease(data);
+        }
+      } catch {
+        // Release history is supplementary; updater availability comes from the signed Tauri endpoint.
+      }
     } catch (e) {
       setUpdateState("error");
       setUpdateError(String(e));
