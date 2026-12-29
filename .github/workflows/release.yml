@@ -2,6 +2,8 @@ name: Desktop Release
 
 on:
   push:
+    branches:
+      - "main"
     tags:
       - "v*"
 
@@ -45,9 +47,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: apps/launcher
-          tagName: ${{ github.ref_name }}
-          releaseName: "Lunexa ${{ github.ref_name }}"
+          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v0.1.0-alpha' }}
+          releaseName: "Lunexa ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v0.1.0-alpha' }}"
           releaseBody: "Lunexa Minecraft Java Edition Launcher alpha. Read the README for Java requirements and offline-profile limitations."
-          releaseDraft: true
+          releaseDraft: false
           prerelease: true
           args: --bundles ${{ matrix.bundles }}
