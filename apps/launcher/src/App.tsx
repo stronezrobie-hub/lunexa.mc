@@ -5,7 +5,7 @@ type Section = "play" | "settings";
 type JavaStatus = { available: boolean; executable: string; version: string | null; message: string };
 type LaunchResult = { installed_version: string; process_id: number; game_directory: string };
 
-const versions = ["1.21.4", "1.20.1", "1.19.4", "1.18.2", "1.16.5"];
+const versions = ["1.21.4"];
 
 export default function App() {
   const [section, setSection] = useState<Section>("play");
