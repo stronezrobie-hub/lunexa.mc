@@ -1,5 +1,5 @@
 use mc_launcher_core::prelude::*;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::{path::PathBuf, process::Command};
 
 #[derive(Serialize)]
@@ -17,11 +17,43 @@ struct LaunchResult {
     game_directory: String,
 }
 
-fn java_probe(executable: &str) -> std::result::Result<String, String> {
+#[derive(Serialize)]
+struct MinecraftVersion {
+    id: String,
+    kind: String,
+    release_time: String,
+}
+
+#[derive(Deserialize)]
+struct VersionManifest {
+    versions: Vec<ManifestVersion>,
+}
+
+#[derive(Deserialize)]
+struct ManifestVersion {
+    id: String,
+    #[serde(rename = "type")]
+    kind: String,
+    #[serde(rename = "releaseTime")]
+    release_time: String,
+}
+
+fn required_java(version: &str) -> u32 {
+    let mut parts = version.split('.').filter_map(|p| p.parse::<u32>().ok());
+    let major = parts.next().unwrap_or(1);
+    let minor = parts.next().unwrap_or(0);
+    let patch = parts.next().unwrap_or(0);
+    if major >= 2 || (major == 1 && (minor > 20 || (minor == 20 && patch >= 5))) { 21 }
+    else if major == 1 && minor >= 18 { 17 }
+    else if major == 1 && minor == 17 { 16 }
+    else { 8 }
+}
+
+fn java_probe(executable: &str, minecraft_version: &str) -> std::result::Result<String, String> {
     let output = Command::new(executable)
         .arg("-version")
         .output()
-        .map_err(|e| format!("Nie znaleziono Java. Zainstaluj Java 21 (64-bit) i uruchom ponownie. Szczegóły: {e}"))?;
+        .map_err(|e| format!("Nie znaleziono Java. Zainstaluj odpowiednią 64-bitową Javę. Szczegóły: {e}"))?;
     if !output.status.success() {
         return Err("Java nie uruchomiła się poprawnie. Sprawdź instalację Javy.".into());
     }
@@ -34,81 +66,104 @@ fn java_probe(executable: &str) -> std::result::Result<String, String> {
     } else {
         version.split('.').next().and_then(|v| v.parse::<u32>().ok()).unwrap_or(0)
     };
-    if major < 21 {
-        return Err(format!("Minecraft 1.21.4 wymaga Java 21 lub nowszej. Wykryto: {first}"));
+    let required = required_java(minecraft_version);
+    if major < required {
+        return Err(format!("Minecraft {minecraft_version} wymaga Java {required} lub nowszej. Wykryto: {first}"));
     }
     Ok(first)
 }
 
 #[tauri::command]
-fn check_java(java_path: Option<String>) -> JavaStatus {
+fn check_java(java_path: Option<String>, version: Option<String>) -> JavaStatus {
     let executable = java_path.filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| if cfg!(windows) { "java.exe".into() } else { "java".into() });
-    match java_probe(&executable) {
+    let target = version.unwrap_or_else(|| "1.21.4".into());
+    match java_probe(&executable, &target) {
         Ok(version) => JavaStatus { available: true, executable, version: Some(version), message: "Java gotowa".into() },
         Err(message) => JavaStatus { available: false, executable, version: None, message },
     }
 }
 
 #[tauri::command]
-async fn install_and_launch(username: String, version: String, java_path: Option<String>) -> std::result::Result<LaunchResult, String> {
+async fn list_minecraft_versions() -> std::result::Result<Vec<MinecraftVersion>, String> {
+    let response = reqwest::get("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json")
+        .await.map_err(|e| format!("Nie można pobrać katalogu wersji Minecraft: {e}"))?;
+    if !response.status().is_success() {
+        return Err(format!("Serwer Mojang zwrócił status {}.", response.status()));
+    }
+    let manifest: VersionManifest = response.json().await
+        .map_err(|e| format!("Nie można odczytać katalogu wersji: {e}"))?;
+    Ok(manifest.versions.into_iter().map(|v| MinecraftVersion {
+        id: v.id, kind: v.kind, release_time: v.release_time
+    }).collect())
+}
+
+#[tauri::command]
+async fn install_and_launch(
+    username: String,
+    version: String,
+    java_path: Option<String>,
+    loader: Option<String>,
+) -> std::result::Result<LaunchResult, String> {
     if username.len() < 3 || username.len() > 16 ||
         !username.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
         return Err("Nick musi mieć 3–16 znaków: litery, cyfry lub podkreślenie.".into());
     }
-    if !["1.21.4", "1.20.1", "1.19.4", "1.18.2", "1.16.5"].contains(&version.as_str()) {
-        return Err("Ta wersja nie jest jeszcze dostępna w pierwszym wydaniu Lunexa.".into());
+    if version.len() > 32 || !version.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-') {
+        return Err("Nieprawidłowy identyfikator wersji Minecraft.".into());
     }
+    let loader_spec = match loader.as_deref().unwrap_or("vanilla") {
+        "vanilla" => None,
+        "fabric" => Some(LoaderSpec::Fabric { version: LoaderVersion::LatestStable }),
+        "forge" => Some(LoaderSpec::Forge { version: LoaderVersion::LatestStable }),
+        "neoforge" => Some(LoaderSpec::NeoForge { version: LoaderVersion::LatestStable }),
+        "quilt" => Some(LoaderSpec::Quilt { version: LoaderVersion::LatestStable }),
+        _ => return Err("Nieobsługiwany modloader.".into()),
+    };
 
     tokio::task::spawn_blocking(move || -> std::result::Result<LaunchResult, String> {
         let java = java_path.filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| if cfg!(windows) { "java.exe".into() } else { "java".into() });
-        java_probe(&java)?;
+        java_probe(&java, &version)?;
 
         let data_dir = dirs_next::data_local_dir()
             .or_else(dirs_next::home_dir)
             .ok_or_else(|| "Nie można ustalić katalogu danych użytkownika.".to_string())?
-            .join("Lunexa")
-            .join("minecraft");
+            .join("Lunexa").join("minecraft");
         std::fs::create_dir_all(&data_dir)
             .map_err(|e| format!("Nie można utworzyć katalogu gry: {e}"))?;
 
         let launcher = Launcher::new(&data_dir);
-        let installed = launcher
-            .install(InstallRequest::vanilla(version.clone()))
+        let request = InstallRequest {
+            minecraft_version: version.clone(),
+            loader: loader_spec,
+            java: JavaInstallPolicy::Auto,
+        };
+        let installed = launcher.install(request)
             .map_err(|e| format!("Instalacja Minecrafta nie powiodła się: {e}"))?;
-        let resolved = launcher
-            .load_version(&installed.version_id)
+        let resolved = launcher.load_version(&installed.version_id)
             .map_err(|e| format!("Nie można odczytać zainstalowanej wersji: {e}"))?;
-
         let options = LaunchOptions {
             account: Account::offline(username),
             java_executable: Some(PathBuf::from(&java)),
             ..Default::default()
         };
-        let launch = launcher
-            .build_launch_command_from_version(&resolved, options)
+        let launch = launcher.build_launch_command_from_version(&resolved, options)
             .map_err(|e| format!("Nie można przygotować uruchomienia gry: {e}"))?;
-
-        let child = Command::new(&launch.executable)
-            .args(&launch.args)
-            .current_dir(&launch.working_dir)
-            .spawn()
+        let child = Command::new(&launch.executable).args(&launch.args)
+            .current_dir(&launch.working_dir).spawn()
             .map_err(|e| format!("Nie udało się uruchomić Minecrafta: {e}"))?;
-
         Ok(LaunchResult {
             installed_version: installed.version_id,
             process_id: child.id(),
             game_directory: data_dir.to_string_lossy().to_string(),
         })
-    })
-    .await
-    .map_err(|e| format!("Zadanie launchera zostało przerwane: {e}"))?
+    }).await.map_err(|e| format!("Zadanie launchera zostało przerwane: {e}"))?
 }
 
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![check_java, install_and_launch])
+        .invoke_handler(tauri::generate_handler![check_java, list_minecraft_versions, install_and_launch])
         .run(tauri::generate_context!())
         .expect("error while running Lunexa");
 }
