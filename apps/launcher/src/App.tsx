@@ -155,7 +155,9 @@ export default function App() {
         <div className="nav-caption">MENU GŁÓWNE</div>
         <nav className="navigation">
           <button className={section === "play" ? "nav-link selected" : "nav-link"} onClick={() => navigate("play")}><span className="nav-icon">⌂</span>Przegląd</button>
-          <button className={section === "versions" ? "nav-link selected" : "nav-link"} onClick={() => navigate("versions")}><span className="nav-icon">▦</span>Wersje gry</button>
+          <button className="nav-link" onClick={() => document.getElementById("recent-instances")?.scrollIntoView({ behavior: "smooth" })}><span className="nav-icon">▦</span>Moje instancje</button>
+          <button className="nav-link" onClick={() => navigate("versions")}><span className="nav-icon">◉</span>Przeglądaj mody</button>
+          <button className={section === "versions" ? "nav-link selected" : "nav-link"} onClick={() => navigate("versions")}><span className="nav-icon">▥</span>Wersje gry</button>
           <button className={section === "settings" ? "nav-link selected" : "nav-link"} onClick={() => navigate("settings")}><span className="nav-icon">⚙</span>Ustawienia</button>
           <button className={section === "updates" ? "nav-link selected" : "nav-link"} onClick={() => navigate("updates")}><span className="nav-icon">↻</span>Aktualizacje <span className="nav-indicator" /></button>
         </nav>
@@ -166,7 +168,7 @@ export default function App() {
       </aside>
 
       <section className="main-area">
-        <header className="topbar"><div className="breadcrumb">LUNEXA <span>/</span> {section === "play" ? "START" : section === "versions" ? "WERSJE GRY" : section === "settings" ? "USTAWIENIA" : "AKTUALIZACJE"}</div><div className="topbar-right"><span className="status-chip"><i /> JAVA EDITION</span><span className="status-chip">BUILD {APP_VERSION}</span><button className="icon-button" title="Sprawdź aktualizacje" onClick={() => { navigate("updates"); void checkUpdates(); }}>↻</button></div></header>
+        <header className="topbar"><div className="breadcrumb">LUNEXA <span>/</span> {section === "play" ? "START" : section === "versions" ? "WERSJE GRY" : section === "settings" ? "USTAWIENIA" : "AKTUALIZACJE"}</div><div className="topbar-right"><span className="status-chip"><i /> CPU: —</span><span className="status-chip"><i /> RAM: —</span><span className="status-chip"><i /> PING: —</span><span className="build-label">BUILD {APP_VERSION}</span><button className="icon-button" title="Sprawdź aktualizacje" onClick={() => { navigate("updates"); void checkUpdates(); }}>↻</button></div></header>
 
         {section === "play" && <div className="page-content">
           <section className="hero-banner">
@@ -197,10 +199,35 @@ export default function App() {
               {lastLaunch && <div className="success-box">Uruchomiono Minecraft {lastLaunch.installed_version} · PID {lastLaunch.process_id}<small>{lastLaunch.game_directory}</small></div>}
               <p className="status-line">{message}</p>
             </section>
-            <aside className="right-column">
-              <section className="info-card featured-info"><div className="info-card-icon">✦</div><span className="section-eyebrow">TWOJA KONFIGURACJA</span><h3>Twoje<br />środowisko gry.</h3><p>Minecraft {version} · {loader === "vanilla" ? "Vanilla" : loader[0].toUpperCase() + loader.slice(1)}. Wszystkie ustawienia są zapisane lokalnie.</p><button onClick={() => navigate("settings")}>USTAWIENIA LAUNCHERA <span>→</span></button></section>
-              <section className="info-card update-card"><div className="update-card-head"><span className="section-eyebrow">STATUS I AKTUALIZACJE</span><span className="update-icon">↻</span></div><h3>{updateState === "available" ? "Nowa wersja czeka." : updateState === "current" ? "Masz aktualną wersję." : updateState === "error" ? "Nie można sprawdzić." : "Sprawdzanie wersji…"}</h3><p>{release ? "Najnowsze wydanie: " + release.tag_name : "Sprawdź dostępność najnowszej wersji launchera."}</p><button onClick={() => { navigate("updates"); void checkUpdates(); }}>SZCZEGÓŁY <span>→</span></button></section>
-            </aside>
+            <section className="info-card recent-card" id="recent-instances">
+              <div className="card-topline"><span className="section-eyebrow">OSTATNIO GRANE</span><span className="card-number">TWOJA BIBLIOTEKA</span></div>
+              <h3>Twoje instancje</h3>
+              <div className="instance-list">
+                <button className="instance-row" onClick={() => { setVersion("1.21.4"); navigate("play"); }}>
+                  <span className="world-thumb world-thumb-one" />
+                  <span className="instance-copy"><strong>Survival {version}</strong><small>Wybrana wersja gry</small></span>
+                  <span className="instance-meta">{version}</span>
+                </button>
+                <button className="instance-row" onClick={() => { setLoader("fabric"); navigate("play"); }}>
+                  <span className="world-thumb world-thumb-two" />
+                  <span className="instance-copy"><strong>Profil Fabric</strong><small>Konfiguracja modowana</small></span>
+                  <span className="instance-meta">FABRIC</span>
+                </button>
+                <button className="instance-row" onClick={() => { setLoader("vanilla"); navigate("play"); }}>
+                  <span className="world-thumb world-thumb-three" />
+                  <span className="instance-copy"><strong>Vanilla</strong><small>Czysta instalacja</small></span>
+                  <span className="instance-meta">VANILLA</span>
+                </button>
+              </div>
+              <button className="instance-add" onClick={() => navigate("versions")}><span>＋</span> Dodaj nową instancję</button>
+            </section>
+            <section className="info-card community-card">
+              <div className="card-topline"><span className="section-eyebrow">STATUS SERWERÓW & SPOŁECZNOŚĆ</span></div>
+              <h3>Serwery & Społeczność</h3>
+              <div className="server-status"><span>Serwery Minecraft</span><strong><i /> MODUŁ W PRZYGOTOWANIU</strong></div>
+              <div className="server-tile"><div><strong>Lunexa Network</strong><small>Panel serwerów społecznościowych</small></div><span>WKRÓTCE</span></div>
+              <div className="news-tile"><span className="news-thumb"><i>▧</i></span><div><strong>Co nowego w Minecraft?</strong><small>Aktualności, wersje gry i informacje o launcherze Lunexa.</small><button onClick={() => { navigate("updates"); void checkUpdates(); }}>SPRAWDŹ AKTUALIZACJE ↗</button></div></div>
+            </section>
           </div>
           <div className="bottom-note"><span>ⓘ</span> Profil offline nie jest kontem Microsoft i nie zapewnia autoryzacji na serwerach online.</div>
         </div>}
