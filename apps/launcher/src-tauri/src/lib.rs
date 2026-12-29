@@ -206,9 +206,35 @@ async fn download_and_start_update(
     }
 }
 
+
+#[tauri::command]
+fn open_external_url(url: String) -> std::result::Result<(), String> {
+    let parsed = reqwest::Url::parse(&url)
+        .map_err(|_| "Nieprawidłowy adres strony.".to_string())?;
+    let host = parsed.host_str().unwrap_or_default();
+    let allowed_path = parsed.path().starts_with("/stronezrobie-hub/lunexa.mc")
+        || host == "stronezrobie-hub.github.io";
+    if parsed.scheme() != "https"
+        || !(host == "github.com" || host == "stronezrobie-hub.github.io")
+        || !allowed_path
+        || parsed.query().is_some()
+    {
+        return Err("Można otwierać wyłącznie oficjalną stronę Lunexa i repozytorium GitHub.".into());
+    }
+
+    #[cfg(target_os = "windows")]
+    let result = Command::new("cmd").args(["/C", "start", "", parsed.as_str()]).spawn();
+    #[cfg(target_os = "macos")]
+    let result = Command::new("open").arg(parsed.as_str()).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let result = Command::new("xdg-open").arg(parsed.as_str()).spawn();
+
+    result.map(|_| ()).map_err(|e| format!("Nie udało się uruchomić przeglądarki: {e}"))
+}
+
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![check_java, list_minecraft_versions, install_and_launch, download_and_start_update])
+        .invoke_handler(tauri::generate_handler![check_java, list_minecraft_versions, install_and_launch, download_and_start_update, open_external_url])
         .run(tauri::generate_context!())
         .expect("error while running Lunexa");
 }
