@@ -17,7 +17,7 @@ struct LaunchResult {
     game_directory: String,
 }
 
-fn java_probe(executable: &str) -> Result<String, String> {
+fn java_probe(executable: &str) -> std::result::Result<String, String> {
     let output = Command::new(executable)
         .arg("-version")
         .output()
@@ -51,7 +51,7 @@ fn check_java(java_path: Option<String>) -> JavaStatus {
 }
 
 #[tauri::command]
-async fn install_and_launch(username: String, version: String, java_path: Option<String>) -> Result<LaunchResult, String> {
+async fn install_and_launch(username: String, version: String, java_path: Option<String>) -> std::result::Result<LaunchResult, String> {
     if username.len() < 3 || username.len() > 16 ||
         !username.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
         return Err("Nick musi mieć 3–16 znaków: litery, cyfry lub podkreślenie.".into());
@@ -60,7 +60,7 @@ async fn install_and_launch(username: String, version: String, java_path: Option
         return Err("Ta wersja nie jest jeszcze dostępna w pierwszym wydaniu Lunexa.".into());
     }
 
-    tokio::task::spawn_blocking(move || {
+    tokio::task::spawn_blocking(move || -> std::result::Result<LaunchResult, String> {
         let java = java_path.filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| if cfg!(windows) { "java.exe".into() } else { "java".into() });
         java_probe(&java)?;
