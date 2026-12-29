@@ -27,7 +27,17 @@ fn java_probe(executable: &str) -> Result<String, String> {
     }
     let text = String::from_utf8_lossy(&output.stderr).to_string()
         + &String::from_utf8_lossy(&output.stdout);
-    Ok(text.lines().next().unwrap_or("Java wykryta").trim().to_string())
+    let first = text.lines().next().unwrap_or("Java wykryta").trim().to_string();
+    let version = first.split('"').nth(1).unwrap_or("");
+    let major = if version.starts_with("1.") {
+        version.split('.').nth(1).and_then(|v| v.parse::<u32>().ok()).unwrap_or(0)
+    } else {
+        version.split('.').next().and_then(|v| v.parse::<u32>().ok()).unwrap_or(0)
+    };
+    if major < 21 {
+        return Err(format!("Minecraft 1.21.4 wymaga Java 21 lub nowszej. Wykryto: {first}"));
+    }
+    Ok(first)
 }
 
 #[tauri::command]
