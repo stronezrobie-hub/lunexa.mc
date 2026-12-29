@@ -40,7 +40,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDBGMTVGNThBMkRGMzgzODcKUldTSGcvTXRpdlVWRHpHZjFId0xYWTl0eHBkenlEa0k3bEwvQk1JVmxhKzdEdHpBTU9sVTBrZy8K",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU4NjM4QUMxNjhDQzA2NzMKUldSekJzeG93WXBqV0ZDVXFlM3pEUVJoVkpQTGdROHNjSW1YT2xKTXhSZHVTVUR2ZlRPMzRLVmwK",
       "endpoints": [
         "https://github.com/stronezrobie-hub/lunexa.mc/releases/latest/download/latest.json"
       ],
