@@ -1,41 +1,54 @@
 # Lunexa
 
-Lunexa is an open-source Minecraft: Java Edition launcher for Windows and Linux.
+Open-source Minecraft: Java Edition launcher for Windows and Linux.
 
-The project is being built from scratch. The desktop application is designed around local-first storage: launcher profiles, settings, and logs stay on the user's computer. An internet connection is required to download game versions and dependencies; installed instances are intended to remain usable offline.
+Lunexa is a local-first desktop application. Player profiles and launcher settings stay on the user's computer. Minecraft files are downloaded from Mojang's official metadata and file infrastructure through the launcher engine.
 
-## Project status
+## First playable alpha
 
-**Early development — not ready for playing Minecraft yet.**
+The current alpha supports **Vanilla Minecraft Java Edition 1.21.4** with a local offline profile.
 
-This repository currently contains the initial desktop application foundation. Minecraft version installation, offline profile handling, mod-loader support, and game launching will be implemented and tested in later milestones.
+1. Install a 64-bit Java 21 runtime and make sure `java -version` works in your terminal.
+2. Download the Windows installer or Linux package from GitHub Releases (when the first release is published).
+3. Open Lunexa, enter an offline nickname (3–16 letters, numbers, or underscores), and press **POBIERZ / GRAJ**.
+4. On first launch, keep an internet connection active while Minecraft files are downloaded.
 
-## Planned stack
+The first installation can take several minutes. Later launches reuse the local installation.
 
-- Tauri 2 + Rust for the desktop runtime
-- React + TypeScript + Vite for the interface
-- SQLite for local launcher metadata
-- GitHub Actions for checks and Windows/Linux release builds
-- A separate Next.js website, deployed on Vercel
+**Offline profile limitation:** this is not a Microsoft account and does not prove game ownership. It cannot join servers that require Microsoft/Minecraft account authentication. Use only in environments where offline-mode access is permitted.
+
+## Project structure
+
+- `apps/launcher` — Tauri 2 + React + TypeScript desktop launcher
+- `apps/website` — Next.js website for downloads, documentation, and community
+- `docs` — architecture and contributor documentation
 
 ## Development
 
-Requirements: Node.js LTS, pnpm, Rust (stable), and the platform prerequisites listed in the [Tauri documentation](https://v2.tauri.app/start/prerequisites/).
+Requirements: Node.js 20+, pnpm 10+, Rust stable, and the Tauri prerequisites for your OS.
 
 ```bash
+corepack enable
 pnpm install
 pnpm --filter @lunexa/launcher tauri:dev
 ```
 
-## Platforms
+Build the desktop app:
 
-- Windows 10/11 (x64)
-- Linux (x64; distribution-specific packaging will be documented)
+```bash
+pnpm --filter @lunexa/launcher tauri:build
+```
 
-## Contributing
+## Current alpha scope
 
-Issues and pull requests are welcome. Contribution guidelines and CI checks will be added as the project matures.
+- Vanilla 1.21.4 install and launch
+- Local/offline nickname profile
+- Java detection and optional Java executable path
+- Local game data under the operating system's Lunexa application data directory
+- Windows and Linux packaging pipeline
+
+Fabric, Forge, NeoForge, Microsoft authentication, Java runtime auto-provisioning, mod management, and additional version support are not yet included.
 
 ## License
 
-A project license has not yet been selected. Until one is added, all rights are reserved by the copyright holder.
+License decision pending.
