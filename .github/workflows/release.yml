@@ -51,8 +51,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: apps/launcher
-          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v0.3.0-alpha' }}
-          releaseName: "Lunexa ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v0.3.0-alpha' }}"
+          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v0.4.0-alpha' }}
+          releaseName: "Lunexa ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v0.4.0-alpha' }}"
           releaseBody: "Lunexa Minecraft Java Edition Launcher alpha. Read the README for Java requirements and offline-profile limitations."
           releaseDraft: false
           prerelease: true
