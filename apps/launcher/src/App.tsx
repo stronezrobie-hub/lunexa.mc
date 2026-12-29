@@ -6,7 +6,7 @@ type JavaStatus = { available: boolean; executable: string; version: string | nu
 type LaunchResult = { installed_version: string; process_id: number; game_directory: string };
 type ReleaseInfo = { tag_name: string; html_url: string; name: string; published_at: string; assets: { name: string; browser_download_url: string }[] };
 
-const APP_VERSION = "0.5.1";
+const APP_VERSION = "0.5.2";
 type VersionOption = { id: string; label: string; type: string; badge: string };
 const VERSIONS: VersionOption[] = [
   { id: "1.21.4", label: "Najnowsza obsługiwana", type: "Vanilla", badge: "POPULARNA" },
@@ -55,7 +55,7 @@ export default function App() {
       });
       if (!response.ok) throw new Error("Nie udało się sprawdzić GitHub Releases.");
       const releases = await response.json() as ReleaseInfo[];
-      const data = releases.find(item => item.assets?.some(asset => asset.name.endsWith(".exe"))) || releases[0];
+      const data = releases.filter(item => item.assets?.some(asset => asset.name.toLowerCase().endsWith(".exe"))).sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))[0];
       if (!data) throw new Error("Brak opublikowanych wydań.");
       setRelease(data);
       const remote = data.tag_name.replace(/^v/, "").split("-")[0];
@@ -96,7 +96,7 @@ export default function App() {
     } finally { setBusy(false); }
   };
 
-  const installUpdate = async () => {
+  const openExternal = async (url: string) => {\n    try { await invoke("open_external_url", { url }); }\n    catch (e) { setUpdateError("Nie można otworzyć przeglądarki: " + String(e)); }\n  };\n\n  const installUpdate = async () => {
     const installer = release?.assets?.find(asset => asset.name.toLowerCase().endsWith(".exe"));
     if (!installer) { setUpdateError("Brak instalatora Windows w najnowszym wydaniu."); return; }
     setUpdateBusy(true);
@@ -115,7 +115,7 @@ export default function App() {
     <main className="app-shell">
       <aside className="sidebar">
         <a className="brand" href="#" onClick={e => { e.preventDefault(); navigate("play"); }}>
-          <span className="brand-symbol"><i /><i /><i /><i /></span>
+          <span className="brand-symbol" aria-label="Lunexa"><svg viewBox="0 0 48 48" role="img" aria-hidden="true"><path d="M30.8 5.5a18.7 18.7 0 1 0 11.7 30.1A16.2 16.2 0 0 1 30.8 5.5Z" /><path d="m27 13 3.2 7.8L38 24l-7.8 3.2L27 35l-3.2-7.8L16 24l7.8-3.2L27 13Z" /><circle cx="11" cy="10" r="2.2" /></svg></span>
           <span className="brand-name">LUNEXA<span>LAUNCHER</span></span>
         </a>
         <div className="nav-caption">MENU GŁÓWNE</div>
@@ -175,7 +175,7 @@ export default function App() {
 
         {section === "settings" && <div className="page-content inner-page"><div className="page-intro"><span className="section-eyebrow">KONFIGURACJA</span><h1>Ustawienia<br /><em>launchera.</em></h1><p>Dostosuj środowisko uruchomieniowe Minecrafta.</p></div><section className="settings-card"><div className="settings-title"><div><span className="section-eyebrow">ŚRODOWISKO JAVA</span><h2>Runtime gry</h2></div><span className={java?.available ? "settings-status good" : "settings-status"}>{java?.available ? "WYKRYTO JAVĘ" : "BRAK JAVY"}</span></div><label htmlFor="java">ŚCIEŻKA DO JAVA EXECUTABLE</label><input id="java" value={javaPath} onChange={e => setJavaPath(e.target.value)} placeholder={navigator.userAgent.includes("Windows") ? "C:\Program Files\Java\bin\java.exe" : "/usr/bin/java"} /><p className="setting-help">Pozostaw puste, aby użyć Javy dostępnej w systemowym PATH. Wymagana wersja Javy zależy od wybranej wersji Minecrafta. Lunexa sprawdza kompatybilność przed uruchomieniem.</p><button className="launch-button settings-save" onClick={() => { localStorage.setItem("lunexa-java", javaPath); void refreshJava(); }}><span>ZAPISZ I SPRAWDŹ</span><b>→</b></button><div className="settings-divider" /><div className="settings-title"><div><span className="section-eyebrow">KATALOG GRY</span><h2>Dane lokalne</h2></div></div><p className="setting-help">Pliki Minecrafta i konfiguracja Lunexa są przechowywane w katalogu danych użytkownika, w folderze Lunexa/minecraft.</p></section></div>}
 
-        {section === "updates" && <div className="page-content inner-page"><div className="page-intro"><span className="section-eyebrow">LUNEXA RELEASES</span><h1>Zawsze<br /><em>na bieżąco.</em></h1><p>Sprawdź najnowszą wersję i pobierz instalator bezpośrednio z oficjalnej strony aktualizacji Lunexa.</p></div><section className="settings-card update-detail"><div className="update-large-icon">↻</div><span className="section-eyebrow">ZAINSTALOWANA WERSJA</span><h2>Lunexa {APP_VERSION}</h2><div className="update-result">{updateState === "checking" ? "Sprawdzanie dostępności aktualizacji…" : updateState === "error" ? "Nie udało się połączyć z GitHub. Spróbuj ponownie." : updateState === "available" ? "Dostępna jest nowsza wersja: " + (release?.tag_name || "") : "Korzystasz z najnowszej wersji."}</div><div className="update-actions">{updateState === "available" && <button className="launch-button" onClick={() => void installUpdate()} disabled={updateBusy || !release?.assets?.some(asset => asset.name.toLowerCase().endsWith(".exe"))}><span>{updateBusy ? "POBIERANIE INSTALATORA…" : "AKTUALIZUJ TERAZ"}</span><b>{updateBusy ? <span className="spinner" /> : "↓"}</b></button>}<button className="launch-button" onClick={() => void checkUpdates()} disabled={updateBusy}><span>SPRAWDŹ PONOWNIE</span><b>↻</b></button><a className="release-link" href="https://stronezrobie-hub.github.io/lunexa.mc/" target="_blank" rel="noreferrer">OTWÓRZ STRONĘ AKTUALIZACJI ↗</a>{release && <a className="release-link" href={release.html_url} target="_blank" rel="noreferrer">HISTORIA WYDAŃ GITHUB ↗</a>}</div>{updateError && <div className="error-box">{updateError}</div>}<p className="setting-help">Przycisk AKTUALIZUJ TERAZ pobiera oficjalny instalator Windows z GitHub Releases, uruchamia go i zamyka Lunexę, aby instalator mógł podmienić pliki programu. Twoje światy i pozostałe dane Minecrafta pozostają w katalogu użytkownika.</p></section></div>}
+        {section === "updates" && <div className="page-content inner-page"><div className="page-intro"><span className="section-eyebrow">LUNEXA RELEASES</span><h1>Zawsze<br /><em>na bieżąco.</em></h1><p>Sprawdź najnowszą wersję i pobierz instalator bezpośrednio z oficjalnej strony aktualizacji Lunexa.</p></div><section className="settings-card update-detail"><div className="update-large-icon">↻</div><span className="section-eyebrow">ZAINSTALOWANA WERSJA</span><h2>Lunexa {APP_VERSION}</h2><div className="update-result">{updateState === "checking" ? "Sprawdzanie dostępności aktualizacji…" : updateState === "error" ? "Nie udało się połączyć z GitHub. Spróbuj ponownie." : updateState === "available" ? "Dostępna jest nowsza wersja: " + (release?.tag_name || "") : "Korzystasz z najnowszej wersji."}</div><div className="update-actions"><button className="launch-button" onClick={() => void installUpdate()} disabled={updateBusy || updateState !== "available" || !release?.assets?.some(asset => asset.name.toLowerCase().endsWith(".exe"))}><span>{updateBusy ? "POBIERANIE INSTALATORA…" : "AKTUALIZUJ TERAZ"}</span><b>{updateBusy ? <span className="spinner" /> : "↓"}</b></button><button className="launch-button secondary-action" onClick={() => void checkUpdates()} disabled={updateBusy}><span>SPRAWDŹ PONOWNIE</span><b>↻</b></button><button className="release-link" onClick={() => void openExternal("https://stronezrobie-hub.github.io/lunexa.mc/")}>OTWÓRZ STRONĘ AKTUALIZACJI ↗</button><button className="release-link" onClick={() => void openExternal(release?.html_url || "https://github.com/stronezrobie-hub/lunexa.mc/releases")}>HISTORIA WYDAŃ GITHUB ↗</button></div>{updateError && <div className="error-box">{updateError}</div>}<p className="setting-help">Przycisk AKTUALIZUJ TERAZ jest zawsze widoczny i aktywuje się po wykryciu nowszej wersji. Pobiera oficjalny instalator Windows z GitHub Releases, uruchamia go i zamyka Lunexę, aby instalator mógł podmienić pliki programu. Twoje światy i pozostałe dane Minecrafta pozostają w katalogu użytkownika.</p></section></div>}
       </section>
     </main>
   );
