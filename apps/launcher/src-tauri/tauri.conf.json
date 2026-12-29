@@ -10,8 +10,31 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [{"title":"Lunexa","width":1180,"height":760,"minWidth":760,"minHeight":560,"resizable":true}],
-    "security": {"csp": null}
+    "windows": [
+      {
+        "title": "Lunexa",
+        "width": 1180,
+        "height": 760,
+        "minWidth": 760,
+        "minHeight": 560,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
   },
-  "bundle": {"active":true,"targets":["nsis","msi","appimage","deb"]}
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis",
+      "msi",
+      "appimage",
+      "deb"
+    ],
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico"
+    ]
+  }
 }
