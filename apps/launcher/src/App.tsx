@@ -8,7 +8,7 @@ type JavaStatus = { available: boolean; executable: string; version: string | nu
 type LaunchResult = { installed_version: string; process_id: number; game_directory: string };
 type ReleaseInfo = { tag_name: string; html_url: string; name: string; published_at: string; assets: { name: string; browser_download_url: string }[] };
 
-const APP_VERSION = "0.6.1";
+const APP_VERSION = "0.6.2";
 type VersionOption = { id: string; label: string; type: string; badge: string };
 const VERSIONS: VersionOption[] = [
   { id: "1.21.4", label: "Najnowsza obsługiwana", type: "Vanilla", badge: "POPULARNA" },
@@ -38,6 +38,7 @@ export default function App() {
   const [availableUpdate, setAvailableUpdate] = useState<Awaited<ReturnType<typeof check>>>(null);
   const [updateProgress, setUpdateProgress] = useState("");
   const [updatePercent, setUpdatePercent] = useState(0);
+  const windowsInstaller = release?.assets.find(asset => asset.name.toLowerCase().endsWith("_x64-setup.exe"));
 
   const selectedVersion = useMemo(() => versions.find(item => item.id === version) || versions[0], [version, versions]);
   const filteredVersions = useMemo(() => {
@@ -54,26 +55,45 @@ export default function App() {
   const checkUpdates = async () => {
     setUpdateState("checking");
     setUpdateError("");
+    setAvailableUpdate(null);
+    let latest: ReleaseInfo | null = null;
+    try {
+      const response = await fetch("https://api.github.com/repos/stronezrobie-hub/lunexa.mc/releases?per_page=10", {
+        headers: { Accept: "application/vnd.github+json" },
+        cache: "no-store",
+      });
+      if (response.ok) {
+        const releases = await response.json() as ReleaseInfo[];
+        latest = releases
+          .filter(item => item.assets?.some(asset => asset.name.toLowerCase().endsWith(".exe")))
+          .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))[0] || null;
+        setRelease(latest);
+      }
+    } catch {
+      // The signed Tauri updater remains the primary source when GitHub's API is unavailable.
+    }
+    const latestVersion = latest?.tag_name.replace(/^v/i, "").split("-")[0] || "";
+    const isNewerRelease = latestVersion && latestVersion.localeCompare(APP_VERSION, undefined, { numeric: true }) > 0;
     try {
       const update = await check();
       setAvailableUpdate(update);
-      setUpdateState(update ? "available" : "current");
-      try {
-        const response = await fetch("https://api.github.com/repos/stronezrobie-hub/lunexa.mc/releases?per_page=10", {
-          headers: { Accept: "application/vnd.github+json" },
-          cache: "no-store",
-        });
-        if (response.ok) {
-          const releases = await response.json() as ReleaseInfo[];
-          const data = releases.filter(item => item.assets?.some(asset => asset.name.toLowerCase().endsWith(".exe"))).sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))[0] || null;
-          setRelease(data);
-        }
-      } catch {
-        // Release history is supplementary; updater availability comes from the signed Tauri endpoint.
+      if (update) {
+        setUpdateState("available");
+      } else if (isNewerRelease) {
+        setUpdateState("available");
+        setUpdateError("Wykryto nowsze wydanie. Jeśli automatyczny updater go nie pobiera, użyj instalatora poniżej.");
+      } else {
+        setUpdateState("current");
       }
     } catch (e) {
-      setUpdateState("error");
-      setUpdateError(String(e));
+      setAvailableUpdate(null);
+      if (isNewerRelease) {
+        setUpdateState("available");
+        setUpdateError("Wykryto nowsze wydanie, ale automatyczny updater zgłosił błąd. Możesz pobrać podpisany instalator Windows poniżej. " + String(e));
+      } else {
+        setUpdateState("error");
+        setUpdateError(String(e));
+      }
     }
   };
 
@@ -235,7 +255,7 @@ export default function App() {
 
         {section === "settings" && <div className="page-content inner-page"><div className="page-intro"><span className="section-eyebrow">KONFIGURACJA</span><h1>Ustawienia<br /><em>launchera.</em></h1><p>Dostosuj środowisko uruchomieniowe Minecrafta.</p></div><section className="settings-card"><div className="settings-title"><div><span className="section-eyebrow">ŚRODOWISKO JAVA</span><h2>Runtime gry</h2></div><span className={java?.available ? "settings-status good" : "settings-status"}>{java?.available ? "WYKRYTO JAVĘ" : "BRAK JAVY"}</span></div><label htmlFor="java">ŚCIEŻKA DO JAVA EXECUTABLE</label><input id="java" value={javaPath} onChange={e => setJavaPath(e.target.value)} placeholder={navigator.userAgent.includes("Windows") ? "C:\Program Files\Java\bin\java.exe" : "/usr/bin/java"} /><p className="setting-help">Pozostaw puste, aby użyć Javy dostępnej w systemowym PATH. Wymagana wersja Javy zależy od wybranej wersji Minecrafta. Lunexa sprawdza kompatybilność przed uruchomieniem.</p><button className="launch-button settings-save" onClick={() => { localStorage.setItem("lunexa-java", javaPath); void refreshJava(); }}><span>ZAPISZ I SPRAWDŹ</span><b>→</b></button><div className="settings-divider" /><div className="settings-title"><div><span className="section-eyebrow">KATALOG GRY</span><h2>Dane lokalne</h2></div></div><p className="setting-help">Pliki Minecrafta i konfiguracja Lunexa są przechowywane w katalogu danych użytkownika, w folderze Lunexa/minecraft.</p></section></div>}
 
-        {section === "updates" && <div className="page-content inner-page"><div className="page-intro"><span className="section-eyebrow">LUNEXA RELEASES</span><h1>Zawsze<br /><em>na bieżąco.</em></h1><p>Sprawdź najnowszą wersję i pobierz instalator bezpośrednio z oficjalnego centrum wydań Lunexa.</p></div><section className="settings-card update-detail"><div className="update-large-icon">↻</div><span className="section-eyebrow">ZAINSTALOWANA WERSJA</span><h2>Lunexa {APP_VERSION}</h2><div className="update-result">{updateState === "checking" ? "Sprawdzanie dostępności aktualizacji…" : updateState === "error" ? "Nie udało się połączyć z GitHub. Spróbuj ponownie." : updateState === "available" ? "Dostępna jest nowsza wersja: " + (release?.tag_name || "") : "Korzystasz z najnowszej wersji."}</div><div className="update-actions"><button className="launch-button" onClick={() => void installUpdate()} disabled={updateBusy || updateState !== "available" || !availableUpdate}><span>{updateBusy ? "INSTALOWANIE AKTUALIZACJI…" : "AKTUALIZUJ TERAZ"}</span><b>{updateBusy ? <span className="spinner" /> : "↓"}</b></button><button className="launch-button secondary-action" onClick={() => void checkUpdates()} disabled={updateBusy}><span>SPRAWDŹ PONOWNIE</span><b>↻</b></button><button className="release-link" onClick={() => void openExternal("https://github.com/stronezrobie-hub/lunexa.mc/releases/latest")}>OTWÓRZ CENTRUM POBIERANIA ↗</button><button className="release-link" onClick={() => void openExternal(release?.html_url || "https://github.com/stronezrobie-hub/lunexa.mc/releases")}>HISTORIA WYDAŃ GITHUB ↗</button></div>{updateError && <div className="error-box">{updateError}</div>}<p className="update-result">{updateBusy ? updateProgress : "Aktualizacje są pobierane i weryfikowane kryptograficznie bezpośrednio przez mechanizm Tauri."}</p>{updateBusy && <div className="update-progress"><div className="update-progress-track"><span style={{ width: updatePercent + "%" }} /></div><small>{updatePercent}%</small></div>}<p className="setting-help">Lunexa pobiera podpisaną aktualizację, weryfikuje jej autentyczność, instaluje ją i uruchamia ponownie aplikację. Dane Minecrafta pozostają w katalogu użytkownika.</p></section></div>}
+        {section === "updates" && <div className="page-content inner-page"><div className="page-intro"><span className="section-eyebrow">LUNEXA RELEASES</span><h1>Zawsze<br /><em>na bieżąco.</em></h1><p>Sprawdź najnowszą wersję i pobierz instalator bezpośrednio z oficjalnego centrum wydań Lunexa.</p></div><section className="settings-card update-detail"><div className="update-large-icon">↻</div><span className="section-eyebrow">ZAINSTALOWANA WERSJA</span><h2>Lunexa {APP_VERSION}</h2><div className="update-result">{updateState === "checking" ? "Sprawdzanie dostępności aktualizacji…" : updateState === "error" ? "Nie udało się połączyć z GitHub. Spróbuj ponownie." : updateState === "available" ? "Dostępna jest nowsza wersja: " + (release?.tag_name || "") : "Korzystasz z najnowszej wersji."}</div><div className="update-actions"><button className="launch-button" onClick={() => void installUpdate()} disabled={updateBusy || updateState !== "available" || !availableUpdate}><span>{updateBusy ? "INSTALOWANIE AKTUALIZACJI…" : "AKTUALIZUJ TERAZ"}</span><b>{updateBusy ? <span className="spinner" /> : "↓"}</b></button>{updateState === "available" && !availableUpdate && windowsInstaller && <button className="launch-button secondary-action" onClick={() => void openExternal(windowsInstaller.browser_download_url)}><span>POBIERZ INSTALATOR WINDOWS</span><b>↗</b></button>}<button className="launch-button secondary-action" onClick={() => void checkUpdates()} disabled={updateBusy}><span>SPRAWDŹ PONOWNIE</span><b>↻</b></button><button className="release-link" onClick={() => void openExternal("https://github.com/stronezrobie-hub/lunexa.mc/releases/latest")}>OTWÓRZ CENTRUM POBIERANIA ↗</button><button className="release-link" onClick={() => void openExternal(release?.html_url || "https://github.com/stronezrobie-hub/lunexa.mc/releases")}>HISTORIA WYDAŃ GITHUB ↗</button></div>{updateError && <div className="error-box">{updateError}</div>}<p className="update-result">{updateBusy ? updateProgress : "Aktualizacje są pobierane i weryfikowane kryptograficznie bezpośrednio przez mechanizm Tauri."}</p>{updateBusy && <div className="update-progress"><div className="update-progress-track"><span style={{ width: updatePercent + "%" }} /></div><small>{updatePercent}%</small></div>}<p className="setting-help">Lunexa pobiera podpisaną aktualizację, weryfikuje jej autentyczność, instaluje ją i uruchamia ponownie aplikację. Dane Minecrafta pozostają w katalogu użytkownika.</p></section></div>}
       </section>
     </main>
   );
