@@ -169,8 +169,8 @@ export default function App() {
     <main className="app-shell">
       <aside className="sidebar">
         <a className="brand" href="#" onClick={e => { e.preventDefault(); navigate("play"); }}>
-          <span className="brand-symbol" aria-label="Lunexa"><svg viewBox="0 0 48 48" role="img" aria-hidden="true"><path d="M30.8 5.5a18.7 18.7 0 1 0 11.7 30.1A16.2 16.2 0 0 1 30.8 5.5Z" /><path d="m27 13 3.2 7.8L38 24l-7.8 3.2L27 35l-3.2-7.8L16 24l7.8-3.2L27 13Z" /><circle cx="11" cy="10" r="2.2" /></svg></span>
-          <span className="brand-name">LUNEXA<span>LAUNCHER</span></span><span className="brand-version">v1.2.4</span>
+          <span className="brand-symbol" aria-label="Lunexa"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><defs><linearGradient id="lunaMetal" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff"/><stop offset="1" stopColor="#8d8d8d"/></linearGradient></defs><path d="M39.6 5.8a26.2 26.2 0 1 0 18.6 43.1A23.4 23.4 0 0 1 39.6 5.8Z" fill="url(#lunaMetal)"/><path d="M42 13.5 46.7 25l11.5 4.7-11.5 4.7L42 45.9l-4.7-11.5-11.5-4.7L37.3 25 42 13.5Z" fill="#fff"/><circle cx="13.5" cy="15" r="3" fill="#fff"/><circle cx="19" cy="48" r="1.8" fill="#bcbcbc"/></svg></span>
+          <span className="brand-name">LUNEXA<span>LAUNCHER</span></span><span className="brand-version">DESKTOP</span>
         </a>
         <div className="nav-caption">MENU GŁÓWNE</div>
         <nav className="navigation">
@@ -193,7 +193,7 @@ export default function App() {
         {section === "play" && <div className="page-content">
           <section className="hero-banner">
             <div className="hero-shade" />
-            <div className="hero-content"><div className="hero-kicker"><span className="kicker-line" /> TWOJA PRZYGODA ZACZYNA SIĘ TUTAJ</div><h1>Wskakuj do<br /><em>świata Minecraft.</em></h1><p>Twoja gra. Twoje zasady. Jedno miejsce do uruchamiania ulubionych światów.</p><button className="hero-cta" onClick={() => document.getElementById("launch-panel")?.scrollIntoView({ behavior: "smooth" })}>GRAJ TERAZ <span>▶</span></button></div>
+            <div className="hero-content"><div className="hero-kicker"><span className="kicker-line" /> ENTER YOUR NEXT WORLD</div><h1>Wkrocz do<br /><em>swojego świata.</em></h1><p>Wszystkie Twoje światy. Jedno eleganckie centrum dowodzenia.</p><button className="hero-cta" onClick={() => document.getElementById("launch-panel")?.scrollIntoView({ behavior: "smooth" })}>ODKRYJ SWÓJ ŚWIAT <span>↗</span></button></div>
             <div className="hero-version"><span className="hero-version-dot" /> JAVA EDITION <b>·</b> {version}</div>
           </section>
 
