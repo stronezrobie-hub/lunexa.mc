@@ -176,7 +176,7 @@ export default function App() {
         <nav className="navigation">
           <button className={section === "play" ? "nav-link selected" : "nav-link"} onClick={() => navigate("play")}><span className="nav-icon">⌂</span>Przegląd</button>
           <button className="nav-link" onClick={() => document.getElementById("recent-instances")?.scrollIntoView({ behavior: "smooth" })}><span className="nav-icon">▦</span>Moje instancje</button>
-          <button className="nav-link" onClick={() => navigate("versions")}><span className="nav-icon">◉</span>Przeglądaj mody</button>
+          <button className="nav-link" onClick={() => navigate("versions")}><span className="nav-icon">◉</span>Biblioteka dodatków</button>
           <button className={section === "versions" ? "nav-link selected" : "nav-link"} onClick={() => navigate("versions")}><span className="nav-icon">▥</span>Wersje gry</button>
           <button className={section === "settings" ? "nav-link selected" : "nav-link"} onClick={() => navigate("settings")}><span className="nav-icon">⚙</span>Ustawienia</button>
           <button className={section === "updates" ? "nav-link selected" : "nav-link"} onClick={() => navigate("updates")}><span className="nav-icon">↻</span>Aktualizacje <span className="nav-indicator" /></button>
@@ -188,16 +188,16 @@ export default function App() {
       </aside>
 
       <section className="main-area">
-        <header className="topbar"><div className="breadcrumb">LUNEXA <span>/</span> {section === "play" ? "START" : section === "versions" ? "WERSJE GRY" : section === "settings" ? "USTAWIENIA" : "AKTUALIZACJE"}</div><div className="topbar-right"><span className="status-chip"><i /> CPU: —</span><span className="status-chip"><i /> RAM: —</span><span className="status-chip"><i /> PING: —</span><span className="build-label">BUILD {APP_VERSION}</span><button className="icon-button" title="Sprawdź aktualizacje" onClick={() => { navigate("updates"); void checkUpdates(); }}>↻</button></div></header>
+        <header className="topbar"><div className="breadcrumb">LUNEXA <span>/</span> {section === "play" ? "START" : section === "versions" ? "WERSJE GRY" : section === "settings" ? "USTAWIENIA" : "AKTUALIZACJE"}</div><div className="topbar-right"><span className="status-chip"><i /> MINECRAFT JAVA EDITION</span><span className="build-label">BUILD {APP_VERSION}</span><button className="icon-button" title="Sprawdź aktualizacje" onClick={() => { navigate("updates"); void checkUpdates(); }}>↻</button></div></header>
 
         {section === "play" && <div className="page-content">
           <section className="hero-banner">
             <div className="hero-shade" />
-            <div className="hero-content"><div className="hero-kicker"><span className="kicker-line" /> ENTER YOUR NEXT WORLD</div><h1>Wkrocz do<br /><em>swojego świata.</em></h1><p>Wszystkie Twoje światy. Jedno eleganckie centrum dowodzenia.</p><button className="hero-cta" onClick={() => document.getElementById("launch-panel")?.scrollIntoView({ behavior: "smooth" })}>ODKRYJ SWÓJ ŚWIAT <span>↗</span></button></div>
+            <div className="hero-content"><div className="hero-kicker"><span className="kicker-line" /> LUNEXA ORIGINAL EXPERIENCE</div><h1>Twój świat.<br /><em>Twój wymiar.</em></h1><p>Odkrywaj, uruchamiaj i wracaj do swoich światów. Wszystko zaczyna się tutaj.</p><button className="hero-cta" onClick={() => document.getElementById("launch-panel")?.scrollIntoView({ behavior: "smooth" })}>URUCHOM MINECRAFT <span>↗</span></button></div>
             <div className="hero-version"><span className="hero-version-dot" /> JAVA EDITION <b>·</b> {version}</div>
           </section>
 
-          <div className="section-heading"><div><span className="section-eyebrow">CENTRUM GRY</span><h2>Twoje centrum Minecraft</h2></div><span className="live-tag"><i /> GOTOWY DO GRY</span></div>
+          <div className="section-heading"><div><span className="section-eyebrow">CENTRUM GRY</span><h2>Kontynuuj przygodę</h2></div><span className="live-tag"><i /> GOTOWY DO GRY</span></div>
           <div className="dashboard-grid">
             <section className="launch-card" id="launch-panel">
               <div className="card-topline"><span className="section-eyebrow">SESJA & URUCHAMIANIE</span></div>
