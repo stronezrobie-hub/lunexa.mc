@@ -8,7 +8,7 @@ type JavaStatus = { available: boolean; executable: string; version: string | nu
 type LaunchResult = { installed_version: string; process_id: number; game_directory: string };
 type ReleaseInfo = { tag_name: string; html_url: string; name: string; published_at: string; assets: { name: string; browser_download_url: string }[] };
 
-const APP_VERSION = "0.6.3";
+const APP_VERSION = "0.6.4";
 type VersionOption = { id: string; label: string; type: string; badge: string };
 const VERSIONS: VersionOption[] = [
   { id: "1.21.4", label: "Najnowsza obsługiwana", type: "Vanilla", badge: "POPULARNA" },
@@ -175,8 +175,8 @@ export default function App() {
         <div className="nav-caption">MENU GŁÓWNE</div>
         <nav className="navigation">
           <button className={section === "play" ? "nav-link selected" : "nav-link"} onClick={() => navigate("play")}><span className="nav-icon">⌂</span>Przegląd</button>
-          <button className="nav-link" onClick={() => document.getElementById("recent-instances")?.scrollIntoView({ behavior: "smooth" })}><span className="nav-icon">▦</span>Moje instancje</button>
-          <button className="nav-link" onClick={() => navigate("versions")}><span className="nav-icon">◉</span>Biblioteka dodatków</button>
+          <button className={section === "play" ? "nav-link" : "nav-link"} onClick={() => { navigate("play"); setTimeout(() => document.getElementById("recent-instances")?.scrollIntoView({ behavior: "smooth" }), 80); }}><span className="nav-icon">▦</span>Moje instancje</button>
+          
           <button className={section === "versions" ? "nav-link selected" : "nav-link"} onClick={() => navigate("versions")}><span className="nav-icon">▥</span>Wersje gry</button>
           <button className={section === "settings" ? "nav-link selected" : "nav-link"} onClick={() => navigate("settings")}><span className="nav-icon">⚙</span>Ustawienia</button>
           <button className={section === "updates" ? "nav-link selected" : "nav-link"} onClick={() => navigate("updates")}><span className="nav-icon">↻</span>Aktualizacje <span className="nav-indicator" /></button>
