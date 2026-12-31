@@ -53,8 +53,8 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: apps/launcher
-          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v0.6.3-alpha' }}
-          releaseName: "Lunexa ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v0.6.3-alpha' }}"
+          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v0.6.4-alpha' }}
+          releaseName: "Lunexa ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v0.6.4-alpha' }}"
           releaseBody: "Lunexa Minecraft Java Edition Launcher alpha. Read the README for Java requirements and offline-profile limitations."
           releaseDraft: false
           prerelease: false
