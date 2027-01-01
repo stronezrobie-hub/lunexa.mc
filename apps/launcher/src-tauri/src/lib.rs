@@ -24,6 +24,19 @@ struct MinecraftVersion {
     release_time: String,
 }
 
+#[derive(Serialize)]
+struct InstalledProfile {
+    id: String,
+    directory: String,
+}
+
+fn minecraft_data_dir() -> std::result::Result<PathBuf, String> {
+    dirs_next::data_local_dir()
+        .or_else(dirs_next::home_dir)
+        .ok_or_else(|| "Nie można ustalić katalogu danych użytkownika.".to_string())
+        .map(|path| path.join("Lunexa").join("minecraft"))
+}
+
 #[derive(Deserialize)]
 struct VersionManifest {
     versions: Vec<ManifestVersion>,
@@ -99,6 +112,39 @@ async fn list_minecraft_versions() -> std::result::Result<Vec<MinecraftVersion>,
 }
 
 #[tauri::command]
+fn list_installed_profiles() -> std::result::Result<Vec<InstalledProfile>, String> {
+    let root = minecraft_data_dir()?.join("versions");
+    if !root.exists() {
+        return Ok(Vec::new());
+    }
+
+    let entries = std::fs::read_dir(&root)
+        .map_err(|e| format!("Nie można odczytać zainstalowanych profili: {e}"))?;
+    let mut profiles = Vec::new();
+
+    for entry in entries {
+        let entry = entry.map_err(|e| format!("Nie można odczytać wpisu profilu: {e}"))?;
+        let path = entry.path();
+        if !path.is_dir() {
+            continue;
+        }
+        let Some(id) = path.file_name().and_then(|name| name.to_str()) else {
+            continue;
+        };
+        let metadata = path.join(format!("{id}.json"));
+        if metadata.is_file() {
+            profiles.push(InstalledProfile {
+                id: id.to_string(),
+                directory: path.to_string_lossy().to_string(),
+            });
+        }
+    }
+
+    profiles.sort_by(|a, b| a.id.cmp(&b.id));
+    Ok(profiles)
+}
+
+#[tauri::command]
 async fn install_and_launch(
     username: String,
     version: String,
@@ -126,10 +172,7 @@ async fn install_and_launch(
             .unwrap_or_else(|| if cfg!(windows) { "java.exe".into() } else { "java".into() });
         java_probe(&java, &version)?;
 
-        let data_dir = dirs_next::data_local_dir()
-            .or_else(dirs_next::home_dir)
-            .ok_or_else(|| "Nie można ustalić katalogu danych użytkownika.".to_string())?
-            .join("Lunexa").join("minecraft");
+        let data_dir = minecraft_data_dir()?;
         std::fs::create_dir_all(&data_dir)
             .map_err(|e| format!("Nie można utworzyć katalogu gry: {e}"))?;
 
@@ -191,7 +234,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
-        .invoke_handler(tauri::generate_handler![check_java, list_minecraft_versions, install_and_launch, open_external_url])
+        .invoke_handler(tauri::generate_handler![check_java, list_minecraft_versions, list_installed_profiles, install_and_launch, open_external_url])
         .run(tauri::generate_context!())
         .expect("error while running Lunexa");
 }
