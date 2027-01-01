@@ -25,6 +25,7 @@ export default function App() {
   const [javaPath, setJavaPath] = useState(localStorage.getItem("lunexa-java") || "");
   const [loader, setLoader] = useState(localStorage.getItem("lunexa-loader") || "vanilla");
   const [versions, setVersions] = useState(VERSIONS);
+  const [installedProfiles, setInstalledProfiles] = useState<{ id: string; directory: string }[]>([]);
   const [versionSearch, setVersionSearch] = useState("");
   const [java, setJava] = useState<JavaStatus | null>(null);
   const [busy, setBusy] = useState(false);
@@ -100,6 +101,9 @@ export default function App() {
   useEffect(() => {
     void refreshJava();
     void checkUpdates();
+    void invoke<{ id: string; directory: string }[]>("list_installed_profiles")
+      .then(setInstalledProfiles)
+      .catch(() => setMessage("Nie udało się odczytać lokalnych instalacji Minecrafta."));
     void invoke<{ id: string; kind: string; release_time: string }[]>("list_minecraft_versions").then(items => {
       if (items.length) setVersions(items.map(item => ({ id: item.id, label: item.kind === "release" ? "Wydanie stabilne" : item.kind === "snapshot" ? "Snapshot" : item.kind, type: "Vanilla", badge: "" })));
     }).catch(() => setMessage("Nie udało się pobrać katalogu wersji. Dostępna jest lista zapasowa."));
@@ -222,21 +226,15 @@ export default function App() {
               <div className="card-topline"><span className="section-eyebrow">OSTATNIO GRANE</span><span className="card-number">TWOJA BIBLIOTEKA</span></div>
               <h3>Twoje instancje</h3>
               <div className="instance-list">
-                <button className="instance-row" onClick={() => { setVersion("1.21.4"); navigate("play"); }}>
-                  <span className="world-thumb world-thumb-one" />
-                  <span className="instance-copy"><strong>Survival {version}</strong><small>Wybrana wersja gry</small></span>
-                  <span className="instance-meta">{version}</span>
-                </button>
-                <button className="instance-row" onClick={() => { setLoader("fabric"); navigate("play"); }}>
-                  <span className="world-thumb world-thumb-two" />
-                  <span className="instance-copy"><strong>Profil Fabric</strong><small>Konfiguracja modowana</small></span>
-                  <span className="instance-meta">FABRIC</span>
-                </button>
-                <button className="instance-row" onClick={() => { setLoader("vanilla"); navigate("play"); }}>
-                  <span className="world-thumb world-thumb-three" />
-                  <span className="instance-copy"><strong>Vanilla</strong><small>Czysta instalacja</small></span>
-                  <span className="instance-meta">VANILLA</span>
-                </button>
+                {installedProfiles.length > 0 ? installedProfiles.map((profile, index) => (
+                  <div className="instance-row" key={profile.id}>
+                    <span className={`world-thumb world-thumb-${["one", "two", "three"][index % 3]}`} />
+                    <span className="instance-copy"><strong>{profile.id}</strong><small>Zainstalowany profil Minecraft</small></span>
+                    <span className="instance-meta">ZAINSTALOWANO</span>
+                  </div>
+                )) : (
+                  <div className="version-empty">Nie znaleziono jeszcze zainstalowanych profili. Wybierz wersję i uruchom grę, aby rozpocząć instalację.</div>
+                )}
               </div>
               <button className="instance-add" onClick={() => navigate("versions")}><span>＋</span> Dodaj nową instancję</button>
             </section>
